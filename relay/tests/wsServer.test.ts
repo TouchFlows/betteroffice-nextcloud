@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import { createServer, type Server } from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
-import mariadb from 'mariadb';
+import mariadb, { type Pool } from 'mariadb';
 import * as Y from 'yjs';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync.js';
 import { loadConfig, type RelayServerConfig } from '../src/config.js';
 import { attachCollaborationServer } from '../src/wsServer.js';
+import { Room } from '../src/room.js';
+import { RoomStore } from '../src/store.js';
 import type { CollaborationTokenClaims } from '../src/token.js';
 
 const ALLOWED_ORIGIN = 'https://cloud.example.test';
@@ -168,6 +170,20 @@ function syncStep2Frame(doc: Y.Doc): Uint8Array {
 	return encoding.toUint8Array(encoder);
 }
 
+/** The frame a client submits an edit with: message type 0, subtype 2 (Update). */
+function updateFrame(doc: Y.Doc): Uint8Array {
+	const encoder = encoding.createEncoder();
+	encoding.writeVarUint(encoder, 0);
+	syncProtocol.writeUpdate(encoder, Y.encodeStateAsUpdate(doc));
+	return encoding.toUint8Array(encoder);
+}
+
+/** Every byte the room would rebuild itself from on the next join, as one buffer. */
+async function durableBytes(pool: Pool, roomId: string): Promise<Buffer> {
+	const frames = await new RoomStore(pool, roomId).readUpdates();
+	return Buffer.concat(frames.map((frame) => Buffer.from(frame)));
+}
+
 function docWithText(text: string): Y.Doc {
 	const doc = new Y.Doc();
 	doc.getText('body').insert(0, text);
@@ -238,6 +254,61 @@ test("a read-only token's SyncStep2 answer is dropped instead of merged into the
 	} finally {
 		for (const socket of opened) socket.terminate();
 	}
+});
+
+test("a read-only token's save is refused and never becomes durable room state", async () => {
+	const marker = 'READONLY-SAVE-MARKER';
+	const opened: WebSocket[] = [];
+	await withServer(async (port) => {
+		try {
+			// Control: the same frame from a write peer is rejected by nothing,
+			// so the assertions below cannot pass merely because the durable
+			// read is broken or because no frame reaches the room at all.
+			const controlRoom = `room-${randomUUID()}`;
+			const writer = await openRoomSocket(port, controlRoom, 'write');
+			opened.push(writer.socket);
+			writer.socket.send(updateFrame(docWithText(marker)));
+			await sleep(400);
+			assert.ok(
+				(await durableBytes(pool, controlRoom)).includes(marker),
+				"a write peer's save must reach durable storage (control)",
+			);
+
+			// A read peer's Update is an outright violation: the relay closes the
+			// connection before the room merges it. Asserting the close alone
+			// would still pass if the relay closed the socket *and* applied the
+			// edit -- and an edit left in MariaDB is replayed into the room on
+			// every later join, so it would outlive the refusal itself.
+			const roomId = `room-${randomUUID()}`;
+			const reader = await openRoomSocket(port, roomId, 'read');
+			opened.push(reader.socket);
+			const closed = waitForClose(reader.socket);
+			reader.socket.send(updateFrame(docWithText(marker)));
+			const { code } = await closed;
+			assert.equal(code, 1008);
+			await sleep(400);
+
+			const store = new RoomStore(pool, roomId);
+			assert.ok(
+				!(await durableBytes(pool, roomId)).includes(marker),
+				"a read-only token's save must not be persisted",
+			);
+
+			// And a room rebuilt from that storage carries none of it, which is
+			// what a client joining after the refusal would actually receive.
+			const rehydrated = await Room.create(roomId, store);
+			try {
+				assert.equal(rehydrated.doc.getText('body').toString(), '');
+			} finally {
+				rehydrated.destroy();
+			}
+		} finally {
+			// `withServer` waits for `server.close()`, which waits for every
+			// connection -- so a failing assertion must still drop its sockets
+			// here, or a clean failure would hang instead of reporting.
+			for (const socket of opened) socket.terminate();
+		}
+	});
 });
 
 test('a text frame is rejected -- binary only', async () => {
