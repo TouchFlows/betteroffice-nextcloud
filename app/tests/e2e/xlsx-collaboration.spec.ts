@@ -252,4 +252,60 @@ test.describe('xlsx: two browsers through the real relay', () => {
 			await viewerContext.close();
 		}
 	});
+
+	/**
+	 * The write a viewer has left: the file itself.
+	 *
+	 * The tests above prove the transport keeps a read token's updates off the
+	 * wire and the read-only page never asks for a save. Neither covers a
+	 * client that ignores its role but is handed a writable editor -- its save
+	 * goes straight to the document endpoint, not through the relay. What stops
+	 * that is the server's permission check, which `mockDocumentApi.ts` mirrors
+	 * from `FileAccessService::getWritableFile()`: the PUT must come back 403
+	 * and leave the stored workbook untouched.
+	 */
+	test('a save from a read token is refused and leaves the workbook unchanged', async ({ browser, room, request }) => {
+		test.setTimeout(120_000);
+
+		const viewerContext = await newContext(browser, room);
+		await viewerContext.addCookies([
+			{ name: 'betteroffice-e2e-role', value: 'read', url: E2E_ORIGIN },
+			{ name: 'betteroffice-e2e-user', value: 'Mallory', url: E2E_ORIGIN },
+		]);
+		const viewer = await viewerContext.newPage();
+
+		const stateFor = async () =>
+			(await request.get(`/__test__/document-state?room=${room}&fileId=2`)).json() as Promise<{
+				etag: string;
+				bytes: number;
+				saved: boolean;
+				refused: number;
+			}>;
+
+		try {
+			// No `readOnly`: the client ignores the role it was signed, so its
+			// save reaches the endpoint instead of being stopped before
+			// serialization.
+			await openXlsxEditor(viewer);
+			const before = await stateFor();
+			expect(before.refused).toBe(0);
+
+			// The editor owns the gesture; the host only supplies `onSave`.
+			await viewer.getByRole('application', { name: 'Spreadsheet editor' }).click();
+			await viewer.keyboard.press('ControlOrMeta+s');
+
+			// The server's answer, as the app reports it: a mock that accepted the
+			// write would show `--saved` here instead.
+			await expect(viewer.locator('.betteroffice-save-status--error')).toBeVisible({ timeout: 20_000 });
+			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
+
+			const after = await stateFor();
+			expect(after.refused, 'the save never reached the document endpoint').toBeGreaterThan(0);
+			expect(after.saved).toBe(false);
+			expect(after.etag).toBe(before.etag);
+			expect(after.bytes).toBe(before.bytes);
+		} finally {
+			await viewerContext.close();
+		}
+	});
 });
