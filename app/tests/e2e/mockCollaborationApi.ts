@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { DEFAULT_E2E_ROOM_ID, roomCookieValue } from './e2eRoom';
+import { roleCookieValue } from './e2eRole';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { TEST_RELAY_ORIGIN, TEST_SHARED_SECRET } from './testRelay';
@@ -42,7 +43,6 @@ import { TEST_RELAY_ORIGIN, TEST_SHARED_SECRET } from './testRelay';
 
 const DEFAULT_TOKEN_TTL_SECONDS = 300;
 const SESSION_PATH = '/index.php/apps/betteroffice/collab/session';
-const ROLE_COOKIE = 'betteroffice-e2e-role';
 const USER_COOKIE = 'betteroffice-e2e-user';
 const AVATAR_PATH = '/__test__/avatar';
 
@@ -63,8 +63,9 @@ function cookieValue(request: IncomingMessage, name: string): string | null {
 	return cookie === undefined ? null : cookie.slice(prefix.length).trim();
 }
 
+/** The same cookie `mockDocumentApi.ts` refuses a save on (e2eRole.ts). */
 function requestedRole(request: IncomingMessage): CollaborationRole {
-	return cookieValue(request, ROLE_COOKIE) === 'read' ? 'read' : 'write';
+	return roleCookieValue(request.headers.cookie);
 }
 
 function requestedName(request: IncomingMessage): string {
