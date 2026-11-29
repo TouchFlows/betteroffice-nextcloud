@@ -158,8 +158,15 @@ test.describe('pptx: two browsers through the real relay', () => {
 			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
 			const state = (await (await request.get(`/__test__/document-state?room=${room}&fileId=3`)).json()) as {
 				saved: boolean;
+				refused: number;
 			};
 			expect(state.saved).toBe(false);
+			// `saved` on its own can no longer tell the two outcomes apart: the
+			// mock refuses a `read` session's PUT with the server's own 403, so a
+			// viewer that started saving would leave the deck untouched too.
+			// `refused` counts those refusals, so zero is what shows the page
+			// never attempted a save rather than had one turned away.
+			expect(state.refused, 'the read-only page attempted a save').toBe(0);
 
 			// And the writer sees the viewer as a read-only participant, from the
 			// role the server signed -- the same roster path the two-writer spec
