@@ -240,6 +240,14 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
   out before it could receive the document it was meant to read. Only
   Update frames (sync subtype 2) carry an edit and are rejected now; the
   handshake and awareness traffic go through.
+- `[relay]` Relay CI's Node 20 job ran zero tests and reported success. Bare
+  `node --test` discovers files by its own rules, and Node 20's do not
+  include `.ts`, so that job printed "tests 0 / pass 0" and passed — the
+  earlier fix for the shell-glob problem simply moved the failure from "no
+  glob" to "no TypeScript discovery". `npm test` now enumerates the
+  `*.test.ts` files itself and hands the runner an explicit list, which every
+  supported Node version executes, and exits 1 when the list is empty rather
+  than reporting an empty run as green.
 
 - `[app]` The Files file action never loaded in a real Nextcloud: the
   listener was registered against `OCA\Files\Event\LoadAdditionalScriptsEvent`,
