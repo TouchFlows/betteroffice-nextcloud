@@ -26,12 +26,16 @@ export default defineConfig({
 			// kill, and the server underneath it (a direct `node`, not `npx vite`)
 			// is then stopped too. Without that, a killed run leaves this server on
 			// :5184 and the relay on :8788, and the next run refuses to start.
+			// The harness is built and then served as static files, not run under
+			// the dev server: its module requests are what a host network change
+			// cancels mid-load. `exec` makes the preview server the wrapper's
+			// child, so the build is only the setup step, not the process to stop.
 			command:
-				'exec node tests/e2e/webServer.mjs node node_modules/vite/bin/vite.js --config tests/e2e/vite.harness.config.ts',
+				"exec node tests/e2e/webServer.mjs sh -c 'node node_modules/vite/bin/vite.js build --config tests/e2e/vite.harness.config.ts && exec node node_modules/vite/bin/vite.js preview --config tests/e2e/vite.harness.config.ts --port 5184 --strictPort'",
 			cwd: '../..',
 			url: 'http://localhost:5184',
 			reuseExistingServer: false,
-			timeout: 20_000,
+			timeout: 60_000,
 		},
 		{
 			// The real relay, against a real MariaDB -- the collaboration spec
