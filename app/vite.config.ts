@@ -101,6 +101,7 @@ export default createAppConfig(
 					'@betteroffice/xlsx-react',
 					'@betteroffice/pptx',
 					'@betteroffice/pptx-react',
+					'@betteroffice/fonts',
 				],
 			},
 		}),

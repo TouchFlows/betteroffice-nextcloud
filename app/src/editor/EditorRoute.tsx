@@ -1,3 +1,6 @@
+// Imported first: the font registry keeps the provider it first resolves, so the
+// bundled fonts must be configured before any editor module is evaluated.
+import './fonts';
 import type { RefObject } from 'react';
 import type { DocxEditorRef } from '@betteroffice/docx-react';
 import { EditorApp } from './EditorApp';
