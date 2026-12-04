@@ -13,7 +13,7 @@
     "test:live": "node tests/live/presence-avatar.mjs"
   },
   "dependencies": {
-    "@betteroffice/docx": "0.5.1",
+    "@betteroffice/docx": "0.6.1",
     "@betteroffice/docx-react": "0.5.1",
     "@betteroffice/fonts": "0.4.2",
     "@betteroffice/pptx": "0.5.1",
