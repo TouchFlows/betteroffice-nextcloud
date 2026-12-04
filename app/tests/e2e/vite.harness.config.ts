@@ -57,4 +57,15 @@ export default defineConfig({
 		port: 5184,
 		strictPort: true,
 	},
+	// The e2e run serves this build, not the dev server: a dev server loads one
+	// module per request from the browser's network stack, and a network change
+	// on the host cancels those requests mid-page-load (ERR_NETWORK_CHANGED).
+	build: {
+		outDir: fileURLToPath(new URL('./.harness-dist', import.meta.url)),
+		emptyOutDir: true,
+	},
+	preview: {
+		port: 5184,
+		strictPort: true,
+	},
 });

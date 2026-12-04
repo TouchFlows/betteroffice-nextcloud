@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { DEFAULT_E2E_ROOM_ID, roomCookieValue } from './e2eRoom';
 import { roleCookieValue } from './e2eRole';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Plugin } from 'vite';
+import type { Plugin, ViteDevServer } from 'vite';
 import { TEST_RELAY_ORIGIN, TEST_SHARED_SECRET } from './testRelay';
 
 /**
@@ -133,91 +133,95 @@ export function mockCollaborationApi(): Plugin {
 	const seeds = new Map<string, Buffer>();
 	const tokenTtls = new Map<string, number>();
 
-	return {
-		name: 'mock-betteroffice-collaboration-api',
-		configureServer(server) {
-			// Test-only control channel, not part of the real app: lets a test
-			// issue short-lived tokens and so reach expiry quickly.
-			server.middlewares.use('/__test__/token-ttl', (request, response) => {
-				const params = new URL(request.url ?? '', 'http://localhost').searchParams;
-				const seconds = Number(params.get('seconds'));
-				const room = params.get('room')?.trim() ?? '';
-				// The room is required: a lifetime without one would silently
-				// apply to every room again, which is the bug this replaced.
-				if (!Number.isFinite(seconds) || seconds <= 0 || room === '') {
-					response.statusCode = 400;
-					response.end();
-					return;
-				}
-				tokenTtls.set(room, seconds);
-				response.statusCode = 204;
+	// Shared by the dev server and the preview server (see mockDocumentApi.ts).
+	const mount = (server: Pick<ViteDevServer, 'middlewares'>): void => {
+		// Test-only control channel, not part of the real app: lets a test
+		// issue short-lived tokens and so reach expiry quickly.
+		server.middlewares.use('/__test__/token-ttl', (request, response) => {
+			const params = new URL(request.url ?? '', 'http://localhost').searchParams;
+			const seconds = Number(params.get('seconds'));
+			const room = params.get('room')?.trim() ?? '';
+			// The room is required: a lifetime without one would silently
+			// apply to every room again, which is the bug this replaced.
+			if (!Number.isFinite(seconds) || seconds <= 0 || room === '') {
+				response.statusCode = 400;
 				response.end();
-			});
+				return;
+			}
+			tokenTtls.set(room, seconds);
+			response.statusCode = 204;
+			response.end();
+		});
 
-			// The avatar URL the token carries points here; the relay only passes
-			// it through, so this stands in for Nextcloud's core avatar route.
-			server.middlewares.use(AVATAR_PATH, (_request, response) => {
-				response.statusCode = 200;
-				response.setHeader('Content-Type', 'image/png');
-				response.end(AVATAR_PNG);
-			});
+		// The avatar URL the token carries points here; the relay only passes
+		// it through, so this stands in for Nextcloud's core avatar route.
+		server.middlewares.use(AVATAR_PATH, (_request, response) => {
+			response.statusCode = 200;
+			response.setHeader('Content-Type', 'image/png');
+			response.end(AVATAR_PNG);
+		});
 
-			server.middlewares.use(SESSION_PATH, (request, response) => {
-				const path = (request.url ?? '').split('?')[0];
-				// Any file id: DOCX, XLSX and PPTX fixtures are 1, 2 and 3, and the
-				// endpoint is format- and file-agnostic on the real server too.
-				const match = path.match(/^\/(\d+)(\/seed)?$/);
-				if (!match) {
-					response.statusCode = 404;
-					response.end();
-					return;
-				}
+		server.middlewares.use(SESSION_PATH, (request, response) => {
+			const path = (request.url ?? '').split('?')[0];
+			// Any file id: DOCX, XLSX and PPTX fixtures are 1, 2 and 3, and the
+			// endpoint is format- and file-agnostic on the real server too.
+			const match = path.match(/^\/(\d+)(\/seed)?$/);
+			if (!match) {
+				response.statusCode = 404;
+				response.end();
+				return;
+			}
 
-				// Group 2 is the `/seed` suffix; group 1 is the file id, so it
-				// cannot decide which endpoint this is.
-				if (match[2]) {
-					if (request.method !== 'PUT') {
-						response.statusCode = 405;
-						response.end();
-						return;
-					}
-					const room = requestedRoom(request);
-					void readBody(request).then((offered) => {
-						if (offered.length === 0) {
-							sendJson(response, 400, { message: 'A non-empty seed body is required' });
-							return;
-						}
-						// Create-if-absent, per room: a later client's offer is
-						// discarded in favour of the one already on record.
-						const seed = seeds.get(room) ?? offered;
-						seeds.set(room, seed);
-						sendJson(response, 200, { seed: seed.toString('base64') });
-					});
-					return;
-				}
-
-				if (request.method !== 'POST') {
+			// Group 2 is the `/seed` suffix; group 1 is the file id, so it
+			// cannot decide which endpoint this is.
+			if (match[2]) {
+				if (request.method !== 'PUT') {
 					response.statusCode = 405;
 					response.end();
 					return;
 				}
 				const room = requestedRoom(request);
-				const role = requestedRole(request);
-				const fileId = Number(match[1]);
-				const seed = seeds.get(room);
-				sendJson(response, 200, {
-					roomId: room,
-					token: issueToken(
-						tokenTtls.get(room) ?? DEFAULT_TOKEN_TTL_SECONDS,
-						role,
-						requestedName(request),
-						room,
-						fileId,
-					),
-					role,
-					seed: seed === undefined ? null : seed.toString('base64'),
+				void readBody(request).then((offered) => {
+					if (offered.length === 0) {
+						sendJson(response, 400, { message: 'A non-empty seed body is required' });
+						return;
+					}
+					// Create-if-absent, per room: a later client's offer is
+					// discarded in favour of the one already on record.
+					const seed = seeds.get(room) ?? offered;
+					seeds.set(room, seed);
+					sendJson(response, 200, { seed: seed.toString('base64') });
 				});
+				return;
+			}
+
+			if (request.method !== 'POST') {
+				response.statusCode = 405;
+				response.end();
+				return;
+			}
+			const room = requestedRoom(request);
+			const role = requestedRole(request);
+			const fileId = Number(match[1]);
+			const seed = seeds.get(room);
+			sendJson(response, 200, {
+				roomId: room,
+				token: issueToken(
+					tokenTtls.get(room) ?? DEFAULT_TOKEN_TTL_SECONDS,
+					role,
+					requestedName(request),
+					room,
+					fileId,
+				),
+				role,
+				seed: seed === undefined ? null : seed.toString('base64'),
 			});
-		},
+		});
+	};
+
+	return {
+		name: 'mock-betteroffice-collaboration-api',
+		configureServer: mount,
+		configurePreviewServer: mount,
 	};
 }
