@@ -75,7 +75,7 @@ connections, binary update forwarding, durable persistence, checkpointing,
 save coordination, presence. Must never need direct access to Nextcloud's
 document storage.
 
-Current state (Phase 3, relay engine; app-side wiring not yet landed): the
+Current state: the
 real protocol proven standalone in `poc/relay/` (documented in
 `poc/RECONNAISSANCE.md` §4) — Yjs sync-v1 frames relayed between
 `CollaborationProvider` instances, independent of Cloudflare Durable
@@ -85,8 +85,8 @@ accepted update to MariaDB *before* broadcasting it (`src/store.ts`,
 (`src/wsServer.ts`) enforces a strict Origin allow-list and verifies a
 short-lived HMAC-signed collaboration token (`src/token.ts`) before letting a
 connection join a room, rejecting edit frames from a read-only token. Room
-identity, seeding and token issuance remain the Nextcloud app's job (next),
-not the relay's.
+identity, seeding and token issuance are the Nextcloud app's job, not the
+relay's; the app side is wired for all three editors (see above).
 
 ## Room initialisation and seeding (PLAN.md §8.2)
 

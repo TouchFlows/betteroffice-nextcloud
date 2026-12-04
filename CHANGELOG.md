@@ -145,6 +145,21 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
   job -- measured 61s/61s and 55.0s/55.4s, so the layout itself costs nothing;
   the 66–73s samples before that were slower runners.
 
+- `[app]` Bundled, self-hosted fonts: the editors register
+  `@betteroffice/fonts` (pinned to the version the DOCX engine was tested
+  against) through `configureDefaultFonts`, so documents in Calibri, Roboto and
+  the other bundled families render from the app's own files. Without a font
+  provider the registry measured with approximate metrics and pagination could
+  drift. The provider is set in `EditorRoute.tsx` before any editor loads,
+  because the registry keeps the provider it first resolves.
+- `[app]` Recovery tests for the collaboration path (PLAN.md §15.5): a reconnect
+  after the token expires is covered in all three formats; a browser closing
+  mid-session and a relay killed with a room open both keep what the relay
+  accepted, and the editors reconnect to the restarted relay; a save refused
+  with a 503 or dropped by the network shows the error, keeps the edit, writes
+  nothing, and saves once the next attempt gets through, in DOCX, PPTX and
+  XLSX.
+
 ### Fixed
 
 - `[app]` A killed e2e run no longer leaves its servers behind. Playwright runs
