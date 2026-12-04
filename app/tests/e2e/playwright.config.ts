@@ -3,7 +3,9 @@ import { TEST_RELAY_PORT, relayEnvironment } from './testRelay';
 
 export default defineConfig({
 	testDir: '.',
-	timeout: 30_000,
+	// A page that is reloaded once (editorDriver.ts loadEditorPage) needs more
+	// than the old 30s to finish inside one test.
+	timeout: 60_000,
 	fullyParallel: false,
 	// Two workers: files run side by side, tests inside a file stay serial
 	// because each drives its own browser pair. Safe because every execution

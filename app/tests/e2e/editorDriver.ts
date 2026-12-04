@@ -97,16 +97,40 @@ export async function appendText(page: Page, text: string): Promise<void> {
  * synced. `readOnly` mirrors what the page passes for a file the viewer may
  * not update, so the same app path is exercised for viewers and writers.
  */
-export async function openEditor(page: Page, { readOnly = false } = {}): Promise<void> {
-	await page.goto(`${EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`);
-	// A read-only viewer gets no menu bar at all, so the menu is the writer's
-	// readiness signal only; a viewer's is the collaboration status plus a
-	// document it can read, both waited for below.
-	if (!readOnly) {
-		await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 30_000 });
+/**
+ * Loads an editor page and waits for `ready`. A page that does not get there
+ * is reloaded once. The failure this covers is the browser losing its
+ * connection to the dev server during the page's module load (a burst of
+ * `ERR_NETWORK_CHANGED` on `/@fs/` modules), which the app never recovers from
+ * on its own; it does not reproduce on demand, so it is retried here rather
+ * than hidden. A second failure is reported as it is.
+ *
+ * `ready` must use its own, short timeouts: a healthy open takes about a
+ * second, and a retry only fits the test's timeout if the first wait gives up
+ * early.
+ */
+export async function loadEditorPage(page: Page, url: string, ready: () => Promise<void>): Promise<void> {
+	try {
+		await page.goto(url);
+		await ready();
+	} catch (error) {
+		console.warn(`[e2e] editor at ${url} did not become ready; reloading once: ${String(error)}`);
+		await page.goto(url);
+		await ready();
 	}
-	await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
-	await waitForEditor(page);
+}
+
+export async function openEditor(page: Page, { readOnly = false } = {}): Promise<void> {
+	await loadEditorPage(page, `${EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`, async () => {
+		// A read-only viewer gets no menu bar at all, so the menu is the writer's
+		// readiness signal only; a viewer's is the collaboration status plus a
+		// document it can read, both waited for below.
+		if (!readOnly) {
+			await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 15_000 });
+		}
+		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 15_000 });
+		await waitForEditor(page);
+	});
 }
 
 export async function saveThroughApp(page: Page): Promise<void> {

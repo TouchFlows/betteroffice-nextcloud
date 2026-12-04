@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { loadEditorPage } from './editorDriver';
 import { TEST_RELAY_URL } from './testRelay';
 
 /**
@@ -50,12 +51,13 @@ function apiIn(page: Page): Promise<boolean> {
  * not update, so the same app path is exercised for viewers and writers.
  */
 export async function openXlsxEditor(page: Page, { readOnly = false } = {}): Promise<void> {
-	await page.goto(`${XLSX_EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`);
-	await expect(page.getByRole('application', { name: 'Spreadsheet editor' })).toBeVisible({ timeout: 30_000 });
-	await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-collaboration-synced="1"]')).toBeVisible({ timeout: 30_000 });
-	await expect.poll(() => apiIn(page), { timeout: 30_000 }).toBe(true);
+	await loadEditorPage(page, `${XLSX_EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`, async () => {
+		await expect(page.getByRole('application', { name: 'Spreadsheet editor' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-synced="1"]')).toBeVisible({ timeout: 15_000 });
+		await expect.poll(() => apiIn(page), { timeout: 15_000 }).toBe(true);
+	});
 }
 
 /**

@@ -48,8 +48,11 @@ export function controlledRelay(port: number): ControlledRelay {
 			child = spawn('node', ['--import', 'tsx', 'src/server.ts'], {
 				cwd: RELAY_DIR,
 				env: { ...process.env, ...relayEnvironment(), BETTEROFFICE_RELAY_PORT: String(port) },
-				stdio: 'ignore',
+				stdio: ['ignore', 'pipe', 'pipe'],
 			});
+			for (const stream of [child.stdout, child.stderr]) {
+				stream?.on('data', (chunk: Buffer) => process.stdout.write(`[controlled-relay ${port}] ${chunk}`));
+			}
 			await waitUntilHealthy();
 		},
 

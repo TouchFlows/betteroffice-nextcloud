@@ -1,3 +1,4 @@
+import { loadEditorPage } from './editorDriver';
 import { expect } from '@playwright/test';
 import { test } from './fixtures';
 
@@ -25,7 +26,9 @@ interface PptxApiProbe {
 }
 
 test('pptx: the presentation editor opens a real deck and saves it through the document API', async ({ page, request, room }) => {
-	await page.goto('/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx');
+	await loadEditorPage(page, '/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx', async () => {
+		await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 15_000 });
+	});
 
 	const editor = page.getByRole('application', { name: 'Presentation slide editor' });
 	await expect(editor).toBeVisible({ timeout: 30_000 });
@@ -76,7 +79,9 @@ test('pptx: the presentation editor opens a real deck and saves it through the d
 
 /** The ETag refusal: `--conflict`, not `--error`, and no overwrite. */
 test('pptx: a stale ETag surfaces the conflict message instead of overwriting', async ({ page, request, room }) => {
-	await page.goto('/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx');
+	await loadEditorPage(page, '/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx', async () => {
+		await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 15_000 });
+	});
 	const editor = page.getByRole('application', { name: 'Presentation slide editor' });
 	await expect(editor).toBeVisible({ timeout: 30_000 });
 
@@ -92,7 +97,9 @@ test('pptx: a stale ETag surfaces the conflict message instead of overwriting', 
 
 /** `readOnly` must reach the editor, which then offers no save at all. */
 test('pptx: a read-only editor offers no save and never writes', async ({ page, request, room }) => {
-	await page.goto('/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx&readOnly=1');
+	await loadEditorPage(page, '/?fileId=3&fileName=betteroffice-demo.pptx&format=pptx&readOnly=1', async () => {
+		await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 15_000 });
+	});
 	await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 30_000 });
 
 	await expect(page.getByRole('group', { name: 'File' }).getByRole('button', { name: 'Save' })).toHaveCount(0);

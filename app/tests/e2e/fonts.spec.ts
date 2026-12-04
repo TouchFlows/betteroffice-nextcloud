@@ -1,4 +1,5 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { loadEditorPage } from './editorDriver';
 import { test } from './fixtures';
 import { TEST_RELAY_URL } from './testRelay';
 
@@ -17,6 +18,13 @@ const GOOGLE_FONT_HOST = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const MISSING_PROVIDER = 'no font provider is configured';
 const ROBOTO_DOCUMENT_PATH = `/?fileId=4&fileName=betteroffice-roboto-demo.docx&relayUrl=${encodeURIComponent(TEST_RELAY_URL)}`;
 
+function openRoboto(page: Page): Promise<void> {
+	return loadEditorPage(page, ROBOTO_DOCUMENT_PATH, async () => {
+		await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 15_000 });
+	});
+}
+
 test.describe('docx: fonts are self-hosted', () => {
 	test('a document in a family the bundle ships makes no request to a Google font host', async ({ page, room }) => {
 		const googleFontRequests: string[] = [];
@@ -24,9 +32,7 @@ test.describe('docx: fonts are self-hosted', () => {
 			if (GOOGLE_FONT_HOST.test(request.url())) googleFontRequests.push(request.url());
 		});
 
-		await page.goto(ROBOTO_DOCUMENT_PATH);
-		await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 30_000 });
-		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
+		await openRoboto(page);
 		// The font lookup runs as the document's fonts resolve, after the editor
 		// is visible; give it time before asserting nothing was requested.
 		await page.waitForTimeout(5_000);
@@ -40,9 +46,7 @@ test.describe('docx: fonts are self-hosted', () => {
 			if (message.text().includes(MISSING_PROVIDER)) missingProviderWarnings.push(message.text());
 		});
 
-		await page.goto(ROBOTO_DOCUMENT_PATH);
-		await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 30_000 });
-		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
+		await openRoboto(page);
 		await page.waitForTimeout(5_000);
 
 		expect(missingProviderWarnings).toEqual([]);

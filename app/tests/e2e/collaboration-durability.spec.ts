@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { appendText, firstParagraphText, openEditor, waitForEditor } from './editorDriver';
+import { appendText, firstParagraphText, loadEditorPage, openEditor, waitForEditor } from './editorDriver';
 import { newContext, test } from './fixtures';
 import { controlledRelay } from './relayProcess';
 
@@ -13,10 +13,11 @@ import { controlledRelay } from './relayProcess';
 const RECOVERY_RELAY_PORT = 8789;
 
 async function openEditorOn(page: Page, relayUrl: string): Promise<void> {
-	await page.goto(`/?fileId=1&fileName=demo.docx&relayUrl=${encodeURIComponent(relayUrl)}`);
-	await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
-	await waitForEditor(page);
+	await loadEditorPage(page, `/?fileId=1&fileName=demo.docx&relayUrl=${encodeURIComponent(relayUrl)}`, async () => {
+		await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 15_000 });
+		await waitForEditor(page);
+	});
 }
 
 async function openTwo(browser: Browser, room: string) {
