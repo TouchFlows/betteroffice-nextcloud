@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { loadEditorPage } from './editorDriver';
 import { TEST_RELAY_URL } from './testRelay';
 
 /**
@@ -66,11 +67,12 @@ async function readDeck(page: Page): Promise<PptxRead | null> {
  * not update, so the same app path is exercised for viewers and writers.
  */
 export async function openPptxEditor(page: Page, { readOnly = false } = {}): Promise<void> {
-	await page.goto(`${PPTX_EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`);
-	await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('[data-collaboration-synced="1"]')).toBeVisible({ timeout: 30_000 });
-	await expect.poll(async () => (await readDeck(page)) !== null, { timeout: 30_000 }).toBe(true);
+	await loadEditorPage(page, `${PPTX_EDITOR_PATH}${readOnly ? '&readOnly=1' : ''}`, async () => {
+		await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-status="connected"]')).toBeVisible({ timeout: 15_000 });
+		await expect(page.locator('[data-collaboration-synced="1"]')).toBeVisible({ timeout: 15_000 });
+		await expect.poll(async () => (await readDeck(page)) !== null, { timeout: 15_000 }).toBe(true);
+	});
 }
 
 /** Whether the deck's own model contains `text` -- what a peer edit has to change. */

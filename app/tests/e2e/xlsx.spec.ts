@@ -1,3 +1,4 @@
+import { loadEditorPage } from './editorDriver';
 import { expect } from '@playwright/test';
 import { test } from './fixtures';
 
@@ -17,7 +18,9 @@ import { test } from './fixtures';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 test('xlsx: the spreadsheet editor opens a real workbook and saves it through the document API', async ({ page, request, room }) => {
-	await page.goto('/?fileId=2&fileName=showcase.xlsx&format=xlsx');
+	await loadEditorPage(page, '/?fileId=2&fileName=showcase.xlsx&format=xlsx', async () => {
+		await expect(page.getByRole('application', { name: 'Spreadsheet editor' })).toBeVisible({ timeout: 15_000 });
+	});
 
 	const editor = page.getByRole('application', { name: 'Spreadsheet editor' });
 	await expect(editor).toBeVisible({ timeout: 30_000 });
@@ -60,7 +63,9 @@ test('xlsx: the spreadsheet editor opens a real workbook and saves it through th
  * matches must say "reload", not "broken", and must not overwrite.
  */
 test('xlsx: a stale ETag surfaces the conflict message instead of overwriting', async ({ page, request, room }) => {
-	await page.goto('/?fileId=2&fileName=showcase.xlsx&format=xlsx');
+	await loadEditorPage(page, '/?fileId=2&fileName=showcase.xlsx&format=xlsx', async () => {
+		await expect(page.getByRole('application', { name: 'Spreadsheet editor' })).toBeVisible({ timeout: 15_000 });
+	});
 	const editor = page.getByRole('application', { name: 'Spreadsheet editor' });
 	await expect(editor).toBeVisible({ timeout: 30_000 });
 	await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible();
@@ -85,7 +90,9 @@ test('xlsx: a stale ETag surfaces the conflict message instead of overwriting', 
  * ignores it would offer a save whose write the API then refuses.
  */
 test('xlsx: a read-only editor offers no save and never writes', async ({ page, request, room }) => {
-	await page.goto('/?fileId=2&fileName=showcase.xlsx&format=xlsx&readOnly=1');
+	await loadEditorPage(page, '/?fileId=2&fileName=showcase.xlsx&format=xlsx&readOnly=1', async () => {
+		await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible({ timeout: 15_000 });
+	});
 	await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible({ timeout: 30_000 });
 
 	// The editor drops its own save affordance when read-only is set.

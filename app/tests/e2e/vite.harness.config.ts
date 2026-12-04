@@ -28,6 +28,13 @@ export default defineConfig({
 				path: sample('betteroffice-demo.pptx'),
 				mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 			},
+			// The demo document with its body set in Roboto, a family the bundle
+			// does not ship, so the editor has a font to look up.
+			{
+				fileId: 4,
+				path: sample('betteroffice-roboto-demo.docx'),
+				mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+			},
 		]),
 		mockCollaborationApi(),
 	],
@@ -43,6 +50,7 @@ export default defineConfig({
 			'@betteroffice/xlsx-react',
 			'@betteroffice/pptx',
 			'@betteroffice/pptx-react',
+			'@betteroffice/fonts',
 		],
 	},
 	server: {

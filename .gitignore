@@ -8,9 +8,11 @@ dist/
 /app/.phpunit.result.cache
 
 # Built frontend assets (app/) -- Nextcloud apps commit source, not the build.
-# Vite's worker/wasm handling writes some output to assets/ instead of js/.
+# Vite's worker/wasm handling writes some output to assets/ instead of js/, and
+# the bundled font faces (@betteroffice/fonts) to css/fonts/.
 /app/js/
 /app/assets/
+/app/css/fonts/
 
 # Relay build output and local secrets
 /relay/dist/
