@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\BetterOffice\Service;
+
+use OCA\BetterOffice\Db\Session;
+use OCA\BetterOffice\Db\SessionMapper;
+use OCP\AppFramework\Db\DoesNotExistException;
+
+/**
+ * The app side of the relay's save (PLAN.md §9.2-9.3). The relay reads the
+ * original and writes the serialized room through here, and this service is
+ * the only code that writes the file on the relay's behalf: it rechecks the
+ * acting user's permissions, binds both tokens to this file and room, and
+ * records each lease's fence before the write, so a previous leader's write
+ * is refused even if the relay's own record lags.
+ *
+ * Open risk, accepted: the ETag check and the write are not atomic (see
+ * DocumentService::save()), so a concurrent write to the file in that window
+ * can be overwritten. The fence bounds which leader may write; it does not
+ * close that window. PLAN.md §9.3 step 4 describes the fix.
+ */
+class RelaySaveService {
+	public function __construct(
+		private DocumentService $documents,
+		private FileAccessService $fileAccess,
+		private SessionMapper $sessions,
+		private RoomService $rooms,
+	) {
+	}
+
+	/**
+	 * @param array<string, mixed> $requestClaims verified relay request claims with purpose `source`
+	 * @throws RelayRequestException|FileAccessException|UnsupportedFileTypeException
+	 */
+	public function readSource(int $fileId, array $requestClaims): Document {
+		$this->assertRequestFor($fileId, $requestClaims, 'source');
+		$userId = (string)$requestClaims['sub'];
+
+		$document = $this->documents->read($userId, $fileId);
+		$this->assertRoomBelongsTo($fileId, (string)$requestClaims['roomId'], $document->mimeType);
+
+		return $document;
+	}
+
+	/**
+	 * @param array<string, mixed> $requestClaims verified relay request claims with purpose `save`
+	 * @param array<string, mixed> $leaseClaims verified save-lease claims for this room
+	 * @return string the new ETag
+	 * @throws RelayRequestException|FileAccessException|StaleEtagException|UnsupportedFileTypeException
+	 */
+	public function save(int $fileId, array $requestClaims, array $leaseClaims, string $content, string $expectedEtag): string {
+		$this->assertRequestFor($fileId, $requestClaims, 'save');
+		$userId = (string)$requestClaims['sub'];
+
+		$file = $this->fileAccess->getWritableFile($userId, $fileId);
+		$this->assertRoomBelongsTo($fileId, (string)$leaseClaims['roomId'], $file->getMimeType());
+
+		$session = $this->findSession($fileId, $file->getMimeType());
+		$fence = (int)$leaseClaims['fence'];
+		if (!$this->sessions->advanceSaveFence($session->getId(), $fence)) {
+			throw new RelayRequestException('stale-lease');
+		}
+
+		return $this->documents->save($userId, $fileId, $content, $expectedEtag);
+	}
+
+	/** @param array<string, mixed> $claims */
+	private function assertRequestFor(int $fileId, array $claims, string $purpose): void {
+		if (($claims['purpose'] ?? null) !== $purpose) {
+			throw new RelayRequestException('wrong-purpose');
+		}
+		if (($claims['fid'] ?? null) !== $fileId) {
+			throw new RelayRequestException('wrong-file');
+		}
+		if (!isset($claims['sub']) || !is_string($claims['sub']) || $claims['sub'] === '') {
+			throw new RelayRequestException('wrong-purpose');
+		}
+		if (!isset($claims['roomId']) || !is_string($claims['roomId'])) {
+			throw new RelayRequestException('wrong-room');
+		}
+	}
+
+	/** @throws RelayRequestException */
+	private function assertRoomBelongsTo(int $fileId, string $roomId, string $mimeType): void {
+		$format = FileAccessService::formatForMimeType($mimeType);
+		if ($this->rooms->computeRoomId($this->rooms->instanceId(), $fileId, $format) !== $roomId) {
+			throw new RelayRequestException('wrong-room');
+		}
+	}
+
+	/** @throws RelayRequestException */
+	private function findSession(int $fileId, string $mimeType): Session {
+		$format = FileAccessService::formatForMimeType($mimeType);
+		try {
+			return $this->sessions->findByIdentity($this->rooms->instanceId(), $fileId, $format);
+		} catch (DoesNotExistException) {
+			throw new RelayRequestException('no-session');
+		}
+	}
+}

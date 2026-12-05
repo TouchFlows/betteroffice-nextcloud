@@ -11,13 +11,21 @@ import { RoomStore } from './store.js';
  */
 export class RoomRegistry {
 	private readonly rooms = new Map<string, Promise<Room>>();
+	private readonly disposers = new Map<string, () => void>();
 
-	constructor(private readonly pool: Pool) {}
+	/** @param onCreate Runs once for each room created here; the disposer it returns runs when the room is evicted. */
+	constructor(
+		private readonly pool: Pool,
+		private readonly onCreate?: (room: Room) => () => void,
+	) {}
 
 	async get(roomId: string): Promise<Room> {
 		let roomPromise = this.rooms.get(roomId);
 		if (!roomPromise) {
-			roomPromise = Room.create(roomId, new RoomStore(this.pool, roomId));
+			roomPromise = Room.create(roomId, new RoomStore(this.pool, roomId)).then((room) => {
+				if (this.onCreate) this.disposers.set(roomId, this.onCreate(room));
+				return room;
+			});
 			this.rooms.set(roomId, roomPromise);
 			// Let a failed creation (e.g. a DB hiccup) be retried by the next joiner.
 			roomPromise.catch(() => this.rooms.delete(roomId));
@@ -42,6 +50,8 @@ export class RoomRegistry {
 
 	/** Drops a room that failed or emptied out, so the next join rehydrates fresh. */
 	evict(roomId: string): void {
+		this.disposers.get(roomId)?.();
+		this.disposers.delete(roomId);
 		this.rooms.delete(roomId);
 	}
 

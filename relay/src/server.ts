@@ -1,6 +1,7 @@
 import mariadb from 'mariadb';
 import { createHealthServer } from './app.js';
-import { loadServerConfig } from './config.js';
+import { loadSaveConfig, loadServerConfig } from './config.js';
+import { attachAutosave } from './autosave.js';
 import { handlePresenceRequest } from './presence.js';
 import { RoomRegistry } from './roomRegistry.js';
 import { attachCollaborationServer } from './wsServer.js';
@@ -15,7 +16,18 @@ import { attachCollaborationServer } from './wsServer.js';
  */
 const config = loadServerConfig();
 const pool = mariadb.createPool(config.database);
-const registry = new RoomRegistry(pool);
+// Autosave needs the app; without its URL the relay runs as before and saves nothing.
+const saveConfig = process.env.BETTEROFFICE_RELAY_APP_URL ? loadSaveConfig() : null;
+const registry = new RoomRegistry(
+	pool,
+	saveConfig
+		? (room) => {
+				const autosaver = attachAutosave(room, pool, saveConfig);
+				// A failed room's doc holds updates that were never made durable (§9.6), so it is not saved on the way out.
+				return () => void autosaver.stop(!room.isFailed);
+			}
+		: undefined,
+);
 const server = createHealthServer((request, response) =>
 	handlePresenceRequest(registry, config, request, response),
 );

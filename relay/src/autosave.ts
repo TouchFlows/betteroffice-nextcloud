@@ -1,0 +1,157 @@
+import { randomUUID } from 'node:crypto';
+import type { Pool } from 'mariadb';
+import type { Doc } from 'yjs';
+import type { SaveConfig } from './config.js';
+import type { Room } from './room.js';
+import { HttpDocumentGateway } from './saveGateway.js';
+import { SaveLeaseStore } from './saveLease.js';
+import { saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
+
+/** One holder per process: a restart is a new holder, and the old process's lease simply expires. */
+const HOLDER = `relay-${randomUUID()}`;
+
+export interface AutosaveOptions {
+	/** Save this long after the last edit. */
+	debounceMs: number;
+	/** Never leave an edit unsaved for longer than this, however busy the editing is. */
+	maxIntervalMs: number;
+	/** Failed attempts retried with a doubling delay before waiting for the next edit. */
+	maxRetries: number;
+}
+
+/**
+ * Saves a live room after its edits settle, and at the latest one maximum
+ * interval after the first unsaved edit (PLAN.md §9.4). A save that does not
+ * succeed is retried with backoff. A stale ETag is also retried, so the write
+ * is repeated, but it never overwrites the file: the app refuses it (§9.5).
+ */
+export class Autosaver {
+	private dirtySince: number | null = null;
+	private edits = 0;
+	private failures = 0;
+	private timer: ReturnType<typeof setTimeout> | undefined;
+	private inFlight = false;
+	private current: Promise<void> | undefined;
+	private stopped = false;
+
+	/**
+	 * @param saveOnStop Makes the one save `stop(true)` runs, for the last editor leaving. Retried
+	 * like any other save only by the caller; it runs once here.
+	 */
+	constructor(
+		private readonly doc: Doc,
+		private readonly save: () => Promise<LiveSaveOutcome>,
+		private readonly options: AutosaveOptions,
+		private readonly log: (message: string) => void = (message) => console.error(message),
+		private readonly saveOnStop?: () => Promise<LiveSaveOutcome>,
+	) {}
+
+	start(): void {
+		this.doc.on('update', this.onUpdate);
+	}
+
+	/**
+	 * Stops autosave. An attempt already running is awaited. With `saveFirst`, an
+	 * unsaved edit is then saved before this resolves, so the last editor leaving
+	 * does not take its edits with it (§9.4).
+	 */
+	async stop(saveFirst = false): Promise<void> {
+		this.stopped = true;
+		clearTimeout(this.timer);
+		this.doc.off('update', this.onUpdate);
+		await this.current;
+		if (!saveFirst || this.dirtySince === null || !this.saveOnStop) return;
+		try {
+			const outcome = await this.saveOnStop();
+			if (outcome !== 'saved') this.log(`[relay] save before close: ${outcome}`);
+		} catch (error) {
+			this.log(`[relay] save before close failed: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
+	private readonly onUpdate = (): void => {
+		if (this.stopped) return;
+		this.edits += 1;
+		this.failures = 0;
+		this.dirtySince ??= Date.now();
+		this.schedule(this.options.debounceMs);
+	};
+
+	private schedule(delayMs: number): void {
+		let wait = delayMs;
+		if (this.dirtySince !== null) {
+			wait = Math.min(wait, Math.max(0, this.dirtySince + this.options.maxIntervalMs - Date.now()));
+		}
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => this.flush(), wait);
+	}
+
+	private flush(): void {
+		if (this.stopped || this.dirtySince === null || this.inFlight) return;
+		this.current = this.attempt();
+	}
+
+	private async attempt(): Promise<void> {
+		this.inFlight = true;
+		const editsAtStart = this.edits;
+		let next: number | null = null;
+		try {
+			const outcome = await this.save();
+			if (outcome === 'saved') {
+				this.failures = 0;
+				// Edits that arrived while saving schedule their own save; only a save that
+				// covered everything clears the unsaved mark.
+				if (this.edits === editsAtStart) this.dirtySince = null;
+				if (this.dirtySince !== null) next = this.options.debounceMs;
+			} else {
+				this.log(`[relay] autosave not saved: ${outcome}`);
+				next = this.backoff();
+			}
+		} catch (error) {
+			this.log(`[relay] autosave failed: ${error instanceof Error ? error.message : String(error)}`);
+			next = this.backoff();
+		} finally {
+			this.inFlight = false;
+		}
+		if (next !== null && !this.stopped) this.schedule(next);
+	}
+
+	/** Doubling delay after each failure, capped at the maximum interval; null once the retries run out. */
+	private backoff(): number | null {
+		this.failures += 1;
+		if (this.failures > this.options.maxRetries) {
+			this.log(`[relay] autosave gave up after ${this.options.maxRetries} retries; waiting for the next edit`);
+			return null;
+		}
+		return Math.min(this.options.debounceMs * 2 ** (this.failures - 1), this.options.maxIntervalMs);
+	}
+}
+
+/** Starts autosave for a room. Returns the handle that stops it when the room is evicted. */
+export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Autosaver {
+	const deps: SaveDeps = {
+		holder: HOLDER,
+		lease: new SaveLeaseStore(pool, room.id),
+		gateway: new HttpDocumentGateway({
+			baseUrl: config.appBaseUrl,
+			secret: config.sharedSecret,
+			ttlSeconds: config.ttlSeconds,
+		}),
+		secret: config.sharedSecret,
+		ttlSeconds: config.ttlSeconds,
+	};
+	const autosaver = new Autosaver(
+		room.doc,
+		() => saveLiveRoom(room, deps),
+		{
+			debounceMs: config.debounceSeconds * 1000,
+			maxIntervalMs: config.maxIntervalSeconds * 1000,
+			maxRetries: config.maxRetries,
+		},
+		undefined,
+		// After the last editor leaves, the save names the last writer, not a connected one.
+		() => saveAs(room.doc, room.lastWriterTarget, deps),
+	);
+	autosaver.start();
+	return autosaver;
+}

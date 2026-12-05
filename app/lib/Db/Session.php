@@ -24,6 +24,8 @@ use OCP\DB\Types;
  * @method void setRoomId(string $roomId)
  * @method string getInitialEtag()
  * @method void setInitialEtag(string $initialEtag)
+ * @method int getSaveFence()
+ * @method void setSaveFence(int $saveFence)
  * @method string|null getSavedEtag()
  * @method void setSavedEtag(?string $savedEtag)
  * @method string|null getSeed()
@@ -42,6 +44,7 @@ class Session extends Entity {
 	protected $roomId;
 	protected $initialEtag;
 	protected $savedEtag;
+	protected $saveFence;
 	protected $seed;
 	protected $status;
 	protected $createdAt;
@@ -54,6 +57,7 @@ class Session extends Entity {
 		$this->addType('roomId', Types::STRING);
 		$this->addType('initialEtag', Types::STRING);
 		$this->addType('savedEtag', Types::STRING);
+		$this->addType('saveFence', Types::BIGINT);
 		$this->addType('seed', ColumnType::Blob);
 		$this->addType('status', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME_IMMUTABLE);

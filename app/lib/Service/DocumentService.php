@@ -62,10 +62,12 @@ class DocumentService {
 		//
 		// This leaves a narrow window between the ETag check below and
 		// putContent()'s own internal lock acquisition where a concurrent
-		// write could land unnoticed -- acceptable for Phase 2's
-		// non-collaborative save path; atomic check-and-write under
-		// concurrent collaborative saves is Phase 5 scope (save-lease/
-		// fencing-token coordination, PLAN.md §9.2-9.3).
+		// write could land unnoticed. The relay's save path (RelaySaveService)
+		// goes through this method too, so the window applies there as well:
+		// the save-lease fence (PLAN.md §9.2) decides which leader may write,
+		// but does not close this window. Closing it needs the exclusive
+		// storage lock of PLAN.md §9.3 step 4, which putContent() cannot share
+		// with an outer lock. Accepted open risk; see PLAN.md §9.3.
 		if ($file->getEtag() !== $expectedEtag) {
 			throw new StaleEtagException("File {$fileId} was modified; expected etag {$expectedEtag}, found {$file->getEtag()}");
 		}

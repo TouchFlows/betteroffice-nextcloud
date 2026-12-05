@@ -5,6 +5,7 @@ import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import type { WebSocket } from 'ws';
 import type { RoomStore } from './store.js';
+import type { SaveTarget } from './saveRun.js';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -22,6 +23,8 @@ export interface RoomParticipant {
 	name: string;
 	avatar: string | null;
 	role: 'read' | 'write';
+	/** The file this room is open on, from the same token (`fid`, §8.5). */
+	fileId: number;
 }
 
 /**
@@ -48,6 +51,8 @@ export class Room {
 	private updatesSinceCheckpoint = 0;
 	private persistQueue: Promise<void> = Promise.resolve();
 	private failed = false;
+	/** Kept after the writer leaves, so a final save can still name the file and the user (§9.4). */
+	private lastWriter: SaveTarget | null = null;
 
 	private constructor(
 		readonly id: string,
@@ -120,6 +125,9 @@ export class Room {
 	join(socket: WebSocket, participant: RoomParticipant): void {
 		this.peers.add(socket);
 		this.participants.set(socket, participant);
+		if (participant.role === 'write') {
+			this.lastWriter = { roomId: this.id, fileId: participant.fileId, actingUser: participant.userId };
+		}
 
 		const syncEncoder = encoding.createEncoder();
 		encoding.writeVarUint(syncEncoder, MESSAGE_SYNC);
@@ -189,6 +197,25 @@ export class Room {
 	/** Every connected peer's identity, one entry per socket (deduplicated by the presence endpoint). */
 	get connectedParticipants(): RoomParticipant[] {
 		return Array.from(this.participants.values());
+	}
+
+	/**
+	 * The file and an editing user to save the room for: the first connected
+	 * peer with write access. Null while nobody who can edit is connected, so
+	 * a room of readers is never saved on anyone's behalf.
+	 */
+	saveTarget(): SaveTarget | null {
+		for (const participant of this.participants.values()) {
+			if (participant.role === 'write') {
+				return { roomId: this.id, fileId: participant.fileId, actingUser: participant.userId };
+			}
+		}
+		return null;
+	}
+
+	/** The last writer who joined, even if they have left since. Null if no writer has ever joined. */
+	get lastWriterTarget(): SaveTarget | null {
+		return this.lastWriter;
 	}
 
 	/** True once every connected peer has left -- the registry can safely evict it. */

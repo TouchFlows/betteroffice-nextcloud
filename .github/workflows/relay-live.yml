@@ -1,0 +1,68 @@
+name: relay live Nextcloud
+
+# Manual only. These tests write to the shared test account on cloud.touchflows.com:
+# they upload files, open collaboration sessions and save through the app. They
+# delete what they upload, but nothing runs them on a push or a pull request.
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: relay
+
+jobs:
+  live:
+    name: Save path against the test account
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_only
+          MARIADB_DATABASE: betteroffice_relay_test
+          MARIADB_USER: betteroffice_relay_test
+          MARIADB_PASSWORD: test_only_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      BETTEROFFICE_RELAY_DB_HOST: 127.0.0.1
+      BETTEROFFICE_RELAY_DB_NAME: betteroffice_relay_test
+      BETTEROFFICE_RELAY_DB_USER: betteroffice_relay_test
+      BETTEROFFICE_RELAY_DB_PASSWORD: test_only_password
+      NC_TEST_URL: ${{ secrets.NC_TEST_URL }}
+      NC_TEST_DAV: ${{ secrets.NC_TEST_DAV }}
+      NC_TEST_USER: ${{ secrets.NC_TEST_USER }}
+      NC_TEST_PASSWORD: ${{ secrets.NC_TEST_PASSWORD }}
+      NC_TEST_SECRET: ${{ secrets.NC_TEST_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+
+      - run: npm ci
+
+      # Without the test account the live tests would skip, and a manual run
+      # would report green having proved nothing. Fail instead.
+      - name: Check the test account is configured
+        run: |
+          for name in NC_TEST_URL NC_TEST_DAV NC_TEST_USER NC_TEST_PASSWORD NC_TEST_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set; the live tests need the test account"
+              exit 1
+            fi
+          done
+
+      - name: Apply relay migrations
+        run: npm run migrate
+
+      - name: Live save path and autosave
+        run: npx tsx --test tests/nextcloudSave.integration.test.ts tests/endToEnd.integration.test.ts
