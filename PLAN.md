@@ -728,6 +728,16 @@ The Nextcloud application must:
 
 Only an authorised current save operation may persist a room's document.
 
+**Known gap (accepted open risk).** The ETag check (step 6) and the write (step 7)
+are not atomic in the current implementation: `DocumentService::save()` calls
+`File::putContent()`, which takes its own lock, so the check cannot be held
+under an outer exclusive lock. A concurrent write to the file between the check
+and the write can be overwritten. The save-lease fence (§9.2) decides which
+leader may write but does not close this window. Closing it needs an exclusive
+storage lock taken around the check and the write, through the storage layer
+rather than `putContent()`; that must be verified against a live Nextcloud
+instance first.
+
 ## 9.4 Save scheduling
 
 Implement:
