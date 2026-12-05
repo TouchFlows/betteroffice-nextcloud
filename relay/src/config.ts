@@ -47,3 +47,57 @@ export function loadServerConfig(): RelayServerConfig {
 		allowedOrigin: required('BETTEROFFICE_RELAY_ALLOWED_ORIGIN'),
 	};
 }
+
+/** The save path (§9.3, §9.4) only. The server does not need these to run. */
+export interface SaveConfig {
+	appBaseUrl: string;
+	sharedSecret: string;
+	/** Save lease lifetime (§9.2). */
+	ttlSeconds: number;
+	/** Autosave fires this long after the last edit (§9.4). */
+	debounceSeconds: number;
+	/** An edit is never left unsaved longer than this (§9.4). */
+	maxIntervalSeconds: number;
+	/** Failed saves are retried this many times before waiting for the next edit. */
+	maxRetries: number;
+}
+
+function positiveSeconds(name: string, fallback: number): number {
+	const value = Number(process.env[name] ?? fallback);
+	if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a positive number of seconds`);
+	return value;
+}
+
+export function loadSaveConfig(): SaveConfig {
+	const appBaseUrl = required('BETTEROFFICE_RELAY_APP_URL');
+	let parsed: URL;
+	try {
+		parsed = new URL(appBaseUrl);
+	} catch {
+		throw new Error('BETTEROFFICE_RELAY_APP_URL must be an absolute http(s) URL');
+	}
+	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+		throw new Error('BETTEROFFICE_RELAY_APP_URL must be an absolute http(s) URL');
+	}
+	const ttl = Number(process.env.BETTEROFFICE_RELAY_SAVE_LEASE_TTL ?? 60);
+	if (!Number.isInteger(ttl) || ttl <= 0) {
+		throw new Error('BETTEROFFICE_RELAY_SAVE_LEASE_TTL must be a positive whole number of seconds');
+	}
+	const debounceSeconds = positiveSeconds('BETTEROFFICE_RELAY_AUTOSAVE_DEBOUNCE_SECONDS', 2);
+	const maxIntervalSeconds = positiveSeconds('BETTEROFFICE_RELAY_AUTOSAVE_MAX_INTERVAL_SECONDS', 15);
+	if (maxIntervalSeconds < debounceSeconds) {
+		throw new Error('BETTEROFFICE_RELAY_AUTOSAVE_MAX_INTERVAL_SECONDS must not be shorter than the debounce');
+	}
+	const maxRetries = Number(process.env.BETTEROFFICE_RELAY_SAVE_MAX_RETRIES ?? 5);
+	if (!Number.isInteger(maxRetries) || maxRetries < 0) {
+		throw new Error('BETTEROFFICE_RELAY_SAVE_MAX_RETRIES must be a whole number, 0 or more');
+	}
+	return {
+		appBaseUrl: appBaseUrl.replace(/\/+$/, ''),
+		sharedSecret: required('BETTEROFFICE_RELAY_SHARED_SECRET'),
+		ttlSeconds: ttl,
+		debounceSeconds,
+		maxIntervalSeconds,
+		maxRetries,
+	};
+}

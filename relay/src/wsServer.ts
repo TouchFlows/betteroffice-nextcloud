@@ -66,6 +66,7 @@ export function attachCollaborationServer(
 				name: claims.name ?? claims.sub,
 				avatar: claims.avatar ?? null,
 				role: claims.role,
+				fileId: claims.fid,
 			};
 		} catch (error) {
 			const reason = error instanceof TokenVerificationError ? error.reason : 'malformed';
