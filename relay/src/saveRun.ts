@@ -4,6 +4,7 @@ import type { CollaborationTokenClaims } from './token.js';
 import type { SaveLeaseStore } from './saveLease.js';
 import type { Room } from './room.js';
 import { serializeRoom } from './saveWorker.js';
+import { diagnostic, diagnosticsEnabled } from './diagnostics.js';
 
 /** The file as the Nextcloud app serves it: its bytes and current ETag. */
 export interface OriginalDocument {
@@ -84,27 +85,27 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 	const target = { roomId, fileId, actingUser };
 	const fence = await lease.acquire(holder, ttlSeconds);
 	if (fence === null) return 'lease-held';
-	console.error(`[relay-diag] room ${roomId}: acquired fence=${fence} holder=${holder}`);
+	diagnostic(`room ${roomId}: acquired fence=${fence} holder=${holder}`);
 	try {
 		const original = await gateway.readOriginal(target);
-		console.error(`[relay-diag] room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
+		diagnostic(`room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
 		const bytes = await serializeRoom(doc, original.bytes);
-		console.error(`[relay-diag] room ${roomId}: serialized bytes=${bytes.length}`);
+		diagnostic(`room ${roomId}: serialized bytes=${bytes.length}`);
 		const current = await lease.isCurrent(holder, fence);
-		console.error(`[relay-diag] room ${roomId}: isCurrent=${current} fence=${fence}`);
+		diagnostic(`room ${roomId}: isCurrent=${current} fence=${fence}`);
 		if (!current) {
-			console.error(`[relay-diag] room ${roomId}: lease-lost holder=${holder} fence=${fence} row=${await lease.describe()}`);
+			if (diagnosticsEnabled()) diagnostic(`room ${roomId}: lease-lost holder=${holder} fence=${fence} row=${await lease.describe()}`);
 			return 'lease-lost';
 		}
 
 		const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
 		const leaseToken = signSaveLease({ roomId, holder, fence, exp }, secret);
 		try {
-			console.error(`[relay-diag] room ${roomId}: writeDocument start`);
+			diagnostic(`room ${roomId}: writeDocument start`);
 			await gateway.writeDocument({ ...target, bytes, expectedEtag: original.etag, leaseToken });
-			console.error(`[relay-diag] room ${roomId}: writeDocument done`);
+			diagnostic(`room ${roomId}: writeDocument done`);
 		} catch (error) {
-			console.error(`[relay-diag] room ${roomId}: writeDocument threw ${error instanceof Error ? error.name : String(error)}: ${error instanceof Error ? error.message : ''}`);
+			diagnostic(`room ${roomId}: writeDocument threw ${error instanceof Error ? error.name : String(error)}: ${error instanceof Error ? error.message : ''}`);
 			if (error instanceof StaleEtagError) return 'stale-etag';
 			if (error instanceof LeaseRefusedError) return 'lease-lost';
 			throw error;
@@ -114,10 +115,10 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 		if (!(await lease.recordSave(fence))) {
 			throw new Error(`room ${roomId}: save under fence ${fence} reached the file but was not recorded`);
 		}
-		console.error(`[relay-diag] room ${roomId}: recorded fence=${fence}`);
+		diagnostic(`room ${roomId}: recorded fence=${fence}`);
 		return 'saved';
 	} finally {
 		await lease.release(holder, fence);
-		console.error(`[relay-diag] room ${roomId}: released fence=${fence}`);
+		diagnostic(`room ${roomId}: released fence=${fence}`);
 	}
 }

@@ -3,6 +3,7 @@ import type { Pool } from 'mariadb';
 import type { Doc, Transaction } from 'yjs';
 import type { SaveConfig } from './config.js';
 import type { Room } from './room.js';
+import { diagnosticsEnabled } from './diagnostics.js';
 import { HttpDocumentGateway } from './saveGateway.js';
 import { SaveLeaseStore } from './saveLease.js';
 import { RoomStore } from './store.js';
@@ -113,9 +114,9 @@ export class Autosaver {
 		const editsAtStart = this.edits;
 		let next: number | null = null;
 		try {
-			this.log(`[relay-diag] autosave attempt start edits=${editsAtStart}`);
+			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt start edits=${editsAtStart}`);
 			const outcome = await withTimeout(this.save(), this.options.saveTimeoutMs);
-			this.log(`[relay-diag] autosave attempt outcome=${outcome}`);
+			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt outcome=${outcome}`);
 			if (outcome === 'stale-etag') {
 				// The file changed outside the room (PLAN.md §9.5). Retrying cannot succeed
 				// until a person decides what to do, so autosave stops and the state is kept.

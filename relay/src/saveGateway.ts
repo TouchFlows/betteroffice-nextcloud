@@ -1,4 +1,5 @@
 import { signCompact } from './compactToken.js';
+import { diagnostic } from './diagnostics.js';
 import { LeaseRefusedError, StaleEtagError, type DocumentGateway, type OriginalDocument, type SaveTarget } from './saveRun.js';
 
 export interface HttpDocumentGatewayOptions {
@@ -43,7 +44,7 @@ export class HttpDocumentGateway implements DocumentGateway {
 	}
 
 	async writeDocument(input: SaveTarget & { bytes: Uint8Array; expectedEtag: string; leaseToken: string }): Promise<{ etag: string }> {
-		console.error(`[relay-diag] PUT ${this.documentUrl(input.fileId)} bytes=${input.bytes.length} sending`);
+		diagnostic(`PUT ${this.documentUrl(input.fileId)} bytes=${input.bytes.length} sending`);
 		const response = await this.fetchImpl(this.documentUrl(input.fileId), {
 			method: 'PUT',
 			headers: {
