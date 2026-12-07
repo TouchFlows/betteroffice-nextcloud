@@ -114,9 +114,12 @@ test('an edit over the relay WebSocket reaches the file on Nextcloud, including 
 	const relay = await startRelay();
 	try {
 		const doc = await seededDoc();
-		await insertAtStart(doc, 'E2E-LIVE ');
 		const ws = await connect(roomId, token);
+		// The editor's first frame is its seed, the state before any edit; the relay does not count it as an edit.
 		ws.send(updateFrame(Y.encodeStateAsUpdate(doc)));
+		const beforeEdit = Y.encodeStateVector(doc);
+		await insertAtStart(doc, 'E2E-LIVE ');
+		ws.send(updateFrame(Y.encodeStateAsUpdate(doc, beforeEdit)));
 
 		// The debounce saves this one, about a second after the edit.
 		await waitForText(name, 'E2E-LIVE', 30_000);
