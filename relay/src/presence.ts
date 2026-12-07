@@ -57,7 +57,12 @@ async function respond(
 	// §13 "Strict Origin validation": a page on any other origin must not be
 	// able to read this, so the allow-list is applied before anything else and
 	// a request from a foreign origin gets no CORS header at all.
-	if (request.headers.origin !== config.allowedOrigin) {
+	// A browser sends no Origin on a same-origin GET, and the editor is served
+	// from the same origin as the relay's proxy path. A page on another origin
+	// always sends its own Origin, so refusing a *different* one keeps it out;
+	// the token still has to be valid either way.
+	const origin = request.headers.origin;
+	if (origin !== undefined && origin !== config.allowedOrigin) {
 		response.writeHead(403);
 		response.end();
 		return;
