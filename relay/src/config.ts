@@ -60,6 +60,8 @@ export interface SaveConfig {
 	maxIntervalSeconds: number;
 	/** Failed saves are retried this many times before waiting for the next edit. */
 	maxRetries: number;
+	/** A save running longer than this is abandoned; it must stay shorter than the lease it holds. */
+	saveTimeoutSeconds: number;
 }
 
 function positiveSeconds(name: string, fallback: number): number {
@@ -92,6 +94,10 @@ export function loadSaveConfig(): SaveConfig {
 	if (!Number.isInteger(maxRetries) || maxRetries < 0) {
 		throw new Error('BETTEROFFICE_RELAY_SAVE_MAX_RETRIES must be a whole number, 0 or more');
 	}
+	const saveTimeoutSeconds = positiveSeconds('BETTEROFFICE_RELAY_SAVE_TIMEOUT_SECONDS', 30);
+	if (saveTimeoutSeconds >= ttl) {
+		throw new Error('BETTEROFFICE_RELAY_SAVE_TIMEOUT_SECONDS must be shorter than the save lease TTL');
+	}
 	return {
 		appBaseUrl: appBaseUrl.replace(/\/+$/, ''),
 		sharedSecret: required('BETTEROFFICE_RELAY_SHARED_SECRET'),
@@ -99,5 +105,6 @@ export function loadSaveConfig(): SaveConfig {
 		debounceSeconds,
 		maxIntervalSeconds,
 		maxRetries,
+		saveTimeoutSeconds,
 	};
 }

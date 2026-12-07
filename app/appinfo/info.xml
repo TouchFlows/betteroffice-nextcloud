@@ -8,7 +8,7 @@
 real-time collaboration, backed by BetterOffice's WebAssembly editors and a
 self-hosted collaboration relay. No Collabora, no ONLYOFFICE, no external
 document service, and your files never leave your Nextcloud instance.]]></description>
-	<version>0.2.1</version>
+	<version>0.2.2</version>
 	<licence>Apache-2.0</licence>
 	<author mail="noreply@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>
 	<namespace>BetterOffice</namespace>

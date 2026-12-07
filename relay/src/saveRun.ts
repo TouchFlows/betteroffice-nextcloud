@@ -4,6 +4,7 @@ import type { CollaborationTokenClaims } from './token.js';
 import type { SaveLeaseStore } from './saveLease.js';
 import type { Room } from './room.js';
 import { serializeRoom } from './saveWorker.js';
+import { diagnostic, diagnosticsEnabled } from './diagnostics.js';
 
 /** The file as the Nextcloud app serves it: its bytes and current ETag. */
 export interface OriginalDocument {
@@ -84,16 +85,27 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 	const target = { roomId, fileId, actingUser };
 	const fence = await lease.acquire(holder, ttlSeconds);
 	if (fence === null) return 'lease-held';
+	diagnostic(`room ${roomId}: acquired fence=${fence} holder=${holder}`);
 	try {
 		const original = await gateway.readOriginal(target);
+		diagnostic(`room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
 		const bytes = await serializeRoom(doc, original.bytes);
-		if (!(await lease.isCurrent(holder, fence))) return 'lease-lost';
+		diagnostic(`room ${roomId}: serialized bytes=${bytes.length}`);
+		const current = await lease.isCurrent(holder, fence);
+		diagnostic(`room ${roomId}: isCurrent=${current} fence=${fence}`);
+		if (!current) {
+			if (diagnosticsEnabled()) diagnostic(`room ${roomId}: lease-lost holder=${holder} fence=${fence} row=${await lease.describe()}`);
+			return 'lease-lost';
+		}
 
 		const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
 		const leaseToken = signSaveLease({ roomId, holder, fence, exp }, secret);
 		try {
+			diagnostic(`room ${roomId}: writeDocument start`);
 			await gateway.writeDocument({ ...target, bytes, expectedEtag: original.etag, leaseToken });
+			diagnostic(`room ${roomId}: writeDocument done`);
 		} catch (error) {
+			diagnostic(`room ${roomId}: writeDocument threw ${error instanceof Error ? error.name : String(error)}: ${error instanceof Error ? error.message : ''}`);
 			if (error instanceof StaleEtagError) return 'stale-etag';
 			if (error instanceof LeaseRefusedError) return 'lease-lost';
 			throw error;
@@ -103,8 +115,10 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 		if (!(await lease.recordSave(fence))) {
 			throw new Error(`room ${roomId}: save under fence ${fence} reached the file but was not recorded`);
 		}
+		diagnostic(`room ${roomId}: recorded fence=${fence}`);
 		return 'saved';
 	} finally {
 		await lease.release(holder, fence);
+		diagnostic(`room ${roomId}: released fence=${fence}`);
 	}
 }

@@ -62,6 +62,15 @@ export class SaveLeaseStore {
 		return result.affectedRows === 1;
 	}
 
+	/** DIAGNOSTIC: the lease row as the database sees it right now. */
+	async describe(): Promise<string> {
+		const rows = await this.pool.query(
+			'SELECT fence, saved_fence, holder, expires_at, NOW(3) AS now FROM room_save_leases WHERE room_id = ?',
+			[this.roomId],
+		);
+		return JSON.stringify(rows[0] ?? null, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
+	}
+
 	/** True while `holder` holds the lease at `fence` and it has not expired. The save path checks this before writing. */
 	async isCurrent(holder: string, fence: number): Promise<boolean> {
 		const rows = await this.pool.query(
