@@ -11,6 +11,11 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 ### Added
 
+- `[app]` `[relay]` A save conflict with the file is shown to the writers
+  editing it, who choose to replace the document with the recovered copy or
+  keep it as it is (PLAN.md section 9.5). A decision starts a new room, so
+  participants reload onto a room seeded from the decided file.
+
 - `[repo]` Public repository, Apache-2.0 licence, contribution and security
   policy, CI skeleton.
 - `[repo]` Phase 0 standalone proof of concept validating the BetterOffice
