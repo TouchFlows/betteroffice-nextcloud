@@ -16,6 +16,16 @@ class SessionMapper extends QBMapper {
 	}
 
 	/** @throws DoesNotExistException */
+	public function findById(int $id): Session {
+		$query = $this->db->getQueryBuilder();
+		$query->select('*')
+			->from($this->getTableName())
+			->where($query->expr()->eq('id', $query->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+
+		return $this->findEntity($query);
+	}
+
+	/** @throws DoesNotExistException */
 	public function findByIdentity(string $instanceId, int $fileId, string $format): Session {
 		$query = $this->db->getQueryBuilder();
 		$query->select('*')

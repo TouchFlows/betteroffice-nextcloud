@@ -12,6 +12,7 @@ return [
 		['name' => 'relayDocument#save', 'url' => '/relay/document/{fileId}', 'verb' => 'PUT', 'requirements' => ['fileId' => '\d+']],
 		['name' => 'collaboration#session', 'url' => '/collab/session/{fileId}', 'verb' => 'POST', 'requirements' => ['fileId' => '\d+']],
 		['name' => 'collaboration#seed', 'url' => '/collab/session/{fileId}/seed', 'verb' => 'PUT', 'requirements' => ['fileId' => '\d+']],
+		['name' => 'conflict#resolve', 'url' => '/conflicts/{conflictId}/resolve', 'verb' => 'POST', 'requirements' => ['conflictId' => '\d+']],
 		['name' => 'settings#saveRelayUrl', 'url' => '/settings/relay-url', 'verb' => 'POST'],
 		['name' => 'settings#regenerateSecret', 'url' => '/settings/secret', 'verb' => 'POST'],
 	],
