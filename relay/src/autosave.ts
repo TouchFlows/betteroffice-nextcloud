@@ -5,6 +5,7 @@ import type { SaveConfig } from './config.js';
 import type { Room } from './room.js';
 import { HttpDocumentGateway } from './saveGateway.js';
 import { SaveLeaseStore } from './saveLease.js';
+import { RoomStore } from './store.js';
 import { saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
 
 /** One holder per process: a restart is a new holder, and the old process's lease simply expires. */
@@ -33,6 +34,7 @@ export class Autosaver {
 	private inFlight = false;
 	private current: Promise<void> | undefined;
 	private stopped = false;
+	private conflicted = false;
 
 	/**
 	 * @param saveOnStop Makes the one save `stop(true)` runs, for the last editor leaving. Retried
@@ -44,6 +46,7 @@ export class Autosaver {
 		private readonly options: AutosaveOptions,
 		private readonly log: (message: string) => void = (message) => console.error(message),
 		private readonly saveOnStop?: () => Promise<LiveSaveOutcome>,
+		private readonly onConflict?: () => void,
 	) {}
 
 	start(): void {
@@ -60,7 +63,7 @@ export class Autosaver {
 		clearTimeout(this.timer);
 		this.doc.off('update', this.onUpdate);
 		await this.current;
-		if (!saveFirst || this.dirtySince === null || !this.saveOnStop) return;
+		if (!saveFirst || this.dirtySince === null || !this.saveOnStop || this.conflicted) return;
 		try {
 			const outcome = await this.saveOnStop();
 			if (outcome !== 'saved') this.log(`[relay] save before close: ${outcome}`);
@@ -70,7 +73,7 @@ export class Autosaver {
 	}
 
 	private readonly onUpdate = (): void => {
-		if (this.stopped) return;
+		if (this.stopped || this.conflicted) return;
 		this.edits += 1;
 		this.failures = 0;
 		this.dirtySince ??= Date.now();
@@ -97,7 +100,11 @@ export class Autosaver {
 		let next: number | null = null;
 		try {
 			const outcome = await this.save();
-			if (outcome === 'saved') {
+			if (outcome === 'stale-etag') {
+				// The file changed outside the room (PLAN.md §9.5). Retrying cannot succeed
+				// until a person decides what to do, so autosave stops and the state is kept.
+				this.enterConflict();
+			} else if (outcome === 'saved') {
 				this.failures = 0;
 				// Edits that arrived while saving schedule their own save; only a save that
 				// covered everything clears the unsaved mark.
@@ -114,6 +121,13 @@ export class Autosaver {
 			this.inFlight = false;
 		}
 		if (next !== null && !this.stopped) this.schedule(next);
+	}
+
+	private enterConflict(): void {
+		this.conflicted = true;
+		clearTimeout(this.timer);
+		this.log('[relay] autosave stopped: the file changed outside the room; the collaborative state is kept');
+		this.onConflict?.();
 	}
 
 	/** Doubling delay after each failure, capped at the maximum interval; null once the retries run out. */
@@ -151,6 +165,11 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 		undefined,
 		// After the last editor leaves, the save names the last writer, not a connected one.
 		() => saveAs(room.doc, room.lastWriterTarget, deps),
+		() => {
+			new RoomStore(pool, room.id).setStatus('conflict').catch((error: unknown) =>
+				console.error(`[relay] room ${room.id}: could not record the conflict`, error),
+			);
+		},
 	);
 	autosaver.start();
 	return autosaver;

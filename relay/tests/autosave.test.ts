@@ -191,3 +191,36 @@ test('a failed final save is logged and does not throw out of stop', async () =>
 
 	assert.ok(logged.some((message) => message.includes('save before close: lease-held')));
 });
+
+test('a stale ETag stops autosave, reports the conflict once, and makes no further attempts', async () => {
+	const doc = new Y.Doc();
+	const save = scripted(['stale-etag']);
+	const conflicts: string[] = [];
+	const autosaver = new Autosaver(doc, save.save, FAST, () => {}, undefined, () => conflicts.push('conflict'));
+	autosaver.start();
+	try {
+		edit(doc);
+		await sleep(150);
+		assert.equal(save.attempts, 1, 'a conflict is not retried');
+		assert.deepEqual(conflicts, ['conflict']);
+
+		edit(doc);
+		await sleep(150);
+		assert.equal(save.attempts, 1, 'edits after a conflict do not schedule another save');
+		assert.deepEqual(conflicts, ['conflict']);
+	} finally {
+		autosaver.stop();
+	}
+});
+
+test('stop(true) does not retry a save into a conflict', async () => {
+	const doc = new Y.Doc();
+	const save = scripted(['stale-etag']);
+	const finalSave = scripted(['stale-etag']);
+	const autosaver = new Autosaver(doc, save.save, FAST, () => {}, () => finalSave.save());
+	autosaver.start();
+	edit(doc);
+	await sleep(150);
+	await autosaver.stop(true);
+	assert.equal(finalSave.attempts, 0, 'the closing save is skipped once the room is in conflict');
+});

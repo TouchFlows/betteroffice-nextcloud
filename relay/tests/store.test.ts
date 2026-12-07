@@ -57,6 +57,16 @@ test('checkpoint atomically replaces the update log with one frame', async () =>
 	assert.deepEqual(Array.from(second[0]), [7]);
 });
 
+test('setStatus records a conflict on the room row', async () => {
+	const roomId = `test-${randomUUID()}`;
+	const store = new RoomStore(pool, roomId);
+	await store.ensureRoom();
+	await store.setStatus('conflict');
+
+	const [row] = await pool.query('SELECT status FROM rooms WHERE room_id = ?', [roomId]);
+	assert.equal(row.status, 'conflict');
+});
+
 test.after(async () => {
 	await pool.end();
 });
