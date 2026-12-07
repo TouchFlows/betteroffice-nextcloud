@@ -226,6 +226,11 @@ test('presence requires a token for that room, from the configured origin', asyn
 			assert.equal(refused.headers['cache-control'], 'no-store');
 		}
 
+		// The editor runs on the relay's own origin, so its same-origin GET carries
+		// no Origin header at all; that is answered with the roster as well.
+		const sameOrigin = await getPresence(port, roomId, `?token=${token({ roomId, role: 'write' })}`, {});
+		assert.equal(sameOrigin.status, 200);
+
 		// A page on any other origin must not even be able to read the answer,
 		// so it gets no CORS header at all.
 		const foreignOrigin = await getPresence(port, roomId, `?token=${token({ roomId, role: 'write' })}`, {
