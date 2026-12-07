@@ -36,6 +36,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->conflicts = $this->createStub(ConflictService::class);
 		$this->rooms->method('instanceId')->willReturn('instance-1');
 		$this->rooms->method('computeRoomId')->willReturn(self::ROOM);
+		$this->sessions->method('findByIdentity')->willReturn($this->session());
 		$this->documents->method('read')->willReturn(new Document(
 			content: 'bytes', etag: 'etag-1', mimeType: self::DOCX, fileName: 'a.docx',
 		));
@@ -66,6 +67,7 @@ class RelaySaveServiceTest extends TestCase {
 	private function session(): Session {
 		$session = new Session();
 		$session->setId(7);
+		$session->setEpoch(0);
 
 		return $session;
 	}
@@ -135,6 +137,7 @@ class RelaySaveServiceTest extends TestCase {
 	public function testSaveRefusesALeaseIssuedForAnotherRoomBeforeTouchingTheFence(): void {
 		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::DOCX));
 		$sessions = $this->createMock(SessionMapper::class);
+		$sessions->method('findByIdentity')->willReturn($this->session());
 		$sessions->expects(self::never())->method('advanceSaveFence');
 		$this->sessions = $sessions;
 

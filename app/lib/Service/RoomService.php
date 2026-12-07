@@ -33,9 +33,15 @@ class RoomService {
 		return $this->config->getSystemValue('instanceid', '');
 	}
 
-	/** A stable opaque id, keyed so it can't be guessed or reused across installations (§8.1). */
-	public function computeRoomId(string $instanceId, int $fileId, string $format): string {
-		return hash_hmac('sha256', "{$instanceId}|{$fileId}|{$format}", $this->secret->getSecret());
+	/**
+	 * A stable opaque id, keyed so it can't be guessed or reused across installations (§8.1).
+	 * Epoch 0 is the room a document was first opened in; a conflict decision
+	 * moves the document to a new epoch with a new room id (PLAN.md §9.5).
+	 */
+	public function computeRoomId(string $instanceId, int $fileId, string $format, int $epoch = 0): string {
+		$identity = "{$instanceId}|{$fileId}|{$format}" . ($epoch > 0 ? "|{$epoch}" : '');
+
+		return hash_hmac('sha256', $identity, $this->secret->getSecret());
 	}
 
 	/**
@@ -60,6 +66,7 @@ class RoomService {
 		$session->setFileId($fileId);
 		$session->setFormat($format);
 		$session->setRoomId($this->computeRoomId($instanceId, $fileId, $format));
+		$session->setEpoch(0);
 		$session->setInitialEtag($currentEtag);
 		$session->setSavedEtag($currentEtag);
 		$session->setStatus('active');

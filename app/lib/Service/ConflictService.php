@@ -27,6 +27,15 @@ class ConflictService {
 	) {
 	}
 
+	/** The conflict this session is waiting on, if any. */
+	public function findOpenForSession(int $sessionId): ?Conflict {
+		try {
+			return $this->conflicts->findOpenBySessionId($sessionId);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}
+
 	/**
 	 * Records one conflict per external change. A retry of the same refused
 	 * save finds the existing row and creates nothing.

@@ -40,7 +40,7 @@ class RelaySaveService {
 		$userId = (string)$requestClaims['sub'];
 
 		$document = $this->documents->read($userId, $fileId);
-		$this->assertRoomBelongsTo($fileId, (string)$requestClaims['roomId'], $document->mimeType);
+		$this->assertRoomBelongsTo($fileId, (string)$requestClaims['roomId'], $document->mimeType, $this->epochFor($fileId, $document->mimeType));
 
 		return $document;
 	}
@@ -56,9 +56,8 @@ class RelaySaveService {
 		$userId = (string)$requestClaims['sub'];
 
 		$file = $this->fileAccess->getWritableFile($userId, $fileId);
-		$this->assertRoomBelongsTo($fileId, (string)$leaseClaims['roomId'], $file->getMimeType());
-
 		$session = $this->findSession($fileId, $file->getMimeType());
+		$this->assertRoomBelongsTo($fileId, (string)$leaseClaims['roomId'], $file->getMimeType(), $session->getEpoch());
 		$fence = (int)$leaseClaims['fence'];
 		if (!$this->sessions->advanceSaveFence($session->getId(), $fence)) {
 			throw new RelayRequestException('stale-lease');
@@ -91,10 +90,20 @@ class RelaySaveService {
 	}
 
 	/** @throws RelayRequestException */
-	private function assertRoomBelongsTo(int $fileId, string $roomId, string $mimeType): void {
+	private function assertRoomBelongsTo(int $fileId, string $roomId, string $mimeType, int $epoch): void {
 		$format = FileAccessService::formatForMimeType($mimeType);
-		if ($this->rooms->computeRoomId($this->rooms->instanceId(), $fileId, $format) !== $roomId) {
+		if ($this->rooms->computeRoomId($this->rooms->instanceId(), $fileId, $format, $epoch) !== $roomId) {
 			throw new RelayRequestException('wrong-room');
+		}
+	}
+
+	/** A file with no session yet has no room to belong to, so epoch 0 is the only answer it can give. */
+	private function epochFor(int $fileId, string $mimeType): int {
+		$format = FileAccessService::formatForMimeType($mimeType);
+		try {
+			return $this->sessions->findByIdentity($this->rooms->instanceId(), $fileId, $format)->getEpoch();
+		} catch (DoesNotExistException) {
+			return 0;
 		}
 	}
 

@@ -14,6 +14,7 @@ use OCA\BetterOffice\Service\DocumentService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
 use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileNotFoundException;
+use OCA\BetterOffice\Service\RoomService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -24,6 +25,8 @@ class ConflictResolutionServiceTest extends TestCase {
 	private SessionMapper $sessions;
 	private FileAccessService $fileAccess;
 	private DocumentService $documents;
+	private RoomService $rooms;
+	private Session $session;
 	private Folder $folder;
 	private File $original;
 	private Conflict $conflict;
@@ -38,6 +41,15 @@ class ConflictResolutionServiceTest extends TestCase {
 		$session = new Session();
 		$session->setId(7);
 		$session->setFileId(5);
+		$session->setInstanceId('instance-1');
+		$session->setFormat('docx');
+		$session->setEpoch(0);
+		$session->setRoomId('room-epoch-0');
+		$session->setSeed('old seed');
+		$this->session = $session;
+
+		$this->rooms = $this->createStub(RoomService::class);
+		$this->rooms->method('computeRoomId')->willReturn('room-epoch-1');
 
 		$copy = $this->createStub(File::class);
 		$copy->method('getContent')->willReturn('recovered bytes');
@@ -60,7 +72,7 @@ class ConflictResolutionServiceTest extends TestCase {
 	}
 
 	private function service(): ConflictResolutionService {
-		return new ConflictResolutionService($this->conflicts, $this->sessions, $this->fileAccess, $this->documents);
+		return new ConflictResolutionService($this->conflicts, $this->sessions, $this->fileAccess, $this->documents, $this->rooms);
 	}
 
 	public function testReplaceWritesTheCopyOverTheOriginalAtItsCurrentEtagAndMarksTheConflict(): void {
@@ -74,6 +86,25 @@ class ConflictResolutionServiceTest extends TestCase {
 			->willReturnArgument(0);
 
 		$this->service()->resolve('alice', 3, ConflictResolutionService::DECISION_REPLACE);
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
+	public function testADecisionStartsANewEpochWithANewRoomAndNoSeed(): void {
+		$this->sessions = $this->createMock(SessionMapper::class);
+		$this->sessions->method('findById')->with(7)->willReturn($this->session);
+		$this->sessions->expects(self::once())
+			->method('update')
+			->with(self::callback(function (Session $session): bool {
+				self::assertSame(1, $session->getEpoch());
+				self::assertSame('room-epoch-1', $session->getRoomId());
+				self::assertNull($session->getSeed());
+				self::assertSame('etag-now', $session->getInitialEtag());
+				self::assertSame('active', $session->getStatus());
+				return true;
+			}))
+			->willReturnArgument(0);
+
+		$this->service()->resolve('alice', 3, ConflictResolutionService::DECISION_KEEP);
 	}
 
 	public function testKeepLeavesTheOriginalAndTheCopyAlone(): void {

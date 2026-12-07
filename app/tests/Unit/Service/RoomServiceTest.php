@@ -51,6 +51,26 @@ class RoomServiceTest extends TestCase {
 	}
 
 	#[AllowMockObjectsWithoutExpectations]
+	public function testEpochZeroKeepsTheRoomIdAnExistingRoomAlreadyHas(): void {
+		self::assertSame(
+			$this->service->computeRoomId('instance-1', 42, 'docx'),
+			$this->service->computeRoomId('instance-1', 42, 'docx', 0),
+		);
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
+	public function testANewEpochGivesADifferentRoomId(): void {
+		self::assertNotSame(
+			$this->service->computeRoomId('instance-1', 42, 'docx', 0),
+			$this->service->computeRoomId('instance-1', 42, 'docx', 1),
+		);
+		self::assertNotSame(
+			$this->service->computeRoomId('instance-1', 42, 'docx', 1),
+			$this->service->computeRoomId('instance-1', 42, 'docx', 2),
+		);
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
 	public function testComputeRoomIdDiffersForADifferentFileOrFormat(): void {
 		$byFile = $this->service->computeRoomId('instance-1', 42, 'docx');
 		$byOtherFile = $this->service->computeRoomId('instance-1', 43, 'docx');
