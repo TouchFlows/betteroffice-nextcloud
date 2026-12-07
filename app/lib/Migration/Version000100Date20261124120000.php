@@ -6,7 +6,7 @@ namespace OCA\BetterOffice\Migration;
 
 use Closure;
 use OCP\DB\ISchemaWrapper;
-use OCP\DB\Schema\ColumnType;
+use OCP\DB\Types;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
@@ -37,20 +37,20 @@ class Version000100Date20261124120000 extends SimpleMigrationStep {
 		}
 
 		$table = $schema->createTable('betteroffice_sessions');
-		$table->addColumn('id', ColumnType::Bigint, ['autoincrement' => true, 'notnull' => true]);
-		$table->addColumn('instance_id', ColumnType::String, ['notnull' => true, 'length' => 64]);
-		$table->addColumn('file_id', ColumnType::Bigint, ['notnull' => true]);
-		$table->addColumn('format', ColumnType::String, ['notnull' => true, 'length' => 16]);
-		$table->addColumn('room_id', ColumnType::String, ['notnull' => true, 'length' => 64]);
-		$table->addColumn('initial_etag', ColumnType::String, ['notnull' => true, 'length' => 128]);
-		$table->addColumn('saved_etag', ColumnType::String, ['notnull' => false, 'length' => 128]);
+		$table->addColumn('id', Types::BIGINT, ['autoincrement' => true, 'notnull' => true]);
+		$table->addColumn('instance_id', Types::STRING, ['notnull' => true, 'length' => 64]);
+		$table->addColumn('file_id', Types::BIGINT, ['notnull' => true]);
+		$table->addColumn('format', Types::STRING, ['notnull' => true, 'length' => 16]);
+		$table->addColumn('room_id', Types::STRING, ['notnull' => true, 'length' => 64]);
+		$table->addColumn('initial_etag', Types::STRING, ['notnull' => true, 'length' => 128]);
+		$table->addColumn('saved_etag', Types::STRING, ['notnull' => false, 'length' => 128]);
 		// `length` pushed just past MySQL's MEDIUMBLOB ceiling (16,777,215
 		// bytes) so Doctrine picks LONGBLOB -- a seed can approach the
 		// relay's own 16 MiB max-frame budget (PLAN.md §8.4).
-		$table->addColumn('seed', ColumnType::Blob, ['notnull' => false, 'length' => 16_777_216]);
-		$table->addColumn('status', ColumnType::String, ['notnull' => true, 'length' => 16, 'default' => 'active']);
-		$table->addColumn('created_at', ColumnType::DatetimeImmutable, ['notnull' => true]);
-		$table->addColumn('updated_at', ColumnType::DatetimeImmutable, ['notnull' => true]);
+		$table->addColumn('seed', Types::BLOB, ['notnull' => false, 'length' => 16_777_216]);
+		$table->addColumn('status', Types::STRING, ['notnull' => true, 'length' => 16, 'default' => 'active']);
+		$table->addColumn('created_at', Types::DATETIME_IMMUTABLE, ['notnull' => true]);
+		$table->addColumn('updated_at', Types::DATETIME_IMMUTABLE, ['notnull' => true]);
 
 		$table->setPrimaryKey(['id']);
 		// The create-if-absent room init (§8.2) relies on this being unique:

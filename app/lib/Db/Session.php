@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Db;
 
 use OCP\AppFramework\Db\Entity;
-use OCP\DB\Schema\ColumnType;
 use OCP\DB\Types;
 
 /**
@@ -58,7 +57,7 @@ class Session extends Entity {
 		$this->addType('initialEtag', Types::STRING);
 		$this->addType('savedEtag', Types::STRING);
 		$this->addType('saveFence', Types::BIGINT);
-		$this->addType('seed', ColumnType::Blob);
+		$this->addType('seed', Types::BLOB);
 		$this->addType('status', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME_IMMUTABLE);
 		$this->addType('updatedAt', Types::DATETIME_IMMUTABLE);
