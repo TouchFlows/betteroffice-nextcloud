@@ -16,6 +16,16 @@ class ConflictMapper extends QBMapper {
 	}
 
 	/** @throws DoesNotExistException */
+	public function findById(int $id): Conflict {
+		$query = $this->db->getQueryBuilder();
+		$query->select('*')
+			->from($this->getTableName())
+			->where($query->expr()->eq('id', $query->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+
+		return $this->findEntity($query);
+	}
+
+	/** @throws DoesNotExistException */
 	public function findBySessionAndExternalEtag(int $sessionId, string $externalEtag): Conflict {
 		$query = $this->db->getQueryBuilder();
 		$query->select('*')
