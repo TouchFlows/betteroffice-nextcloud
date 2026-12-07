@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Service;
 
 use OCA\BetterOffice\Db\ConflictMapper;
+use OCA\BetterOffice\Db\Session;
 use OCA\BetterOffice\Db\SessionMapper;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -24,6 +25,7 @@ class ConflictResolutionService {
 		private SessionMapper $sessions,
 		private FileAccessService $fileAccess,
 		private DocumentService $documents,
+		private RoomService $rooms,
 	) {
 	}
 
@@ -48,13 +50,27 @@ class ConflictResolutionService {
 
 		if ($decision === self::DECISION_REPLACE) {
 			$copy = $this->copyFor($original, $conflict->getConflictFileId());
-			$this->documents->save($userId, $session->getFileId(), $copy->getContent(), $original->getEtag());
+			$etag = $this->documents->save($userId, $session->getFileId(), $copy->getContent(), $original->getEtag());
 			$conflict->setStatus('replaced');
 		} else {
+			$etag = $original->getEtag();
 			$conflict->setStatus('kept');
 		}
 
+		// Participants re-seed from the decided file in a new room, so nothing from the old room carries over.
+		$this->startNewEpoch($session, $etag);
 		$this->conflicts->update($conflict);
+	}
+
+	private function startNewEpoch(Session $session, string $etag): void {
+		$epoch = $session->getEpoch() + 1;
+		$session->setEpoch($epoch);
+		$session->setRoomId($this->rooms->computeRoomId($session->getInstanceId(), $session->getFileId(), $session->getFormat(), $epoch));
+		$session->setSeed(null);
+		$session->setInitialEtag($etag);
+		$session->setSavedEtag($etag);
+		$session->setStatus('active');
+		$this->sessions->update($session);
 	}
 
 	/** @throws FileNotFoundException */

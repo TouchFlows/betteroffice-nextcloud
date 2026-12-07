@@ -93,6 +93,7 @@ export class Room {
 		const room = new Room(id, store);
 		const frames = await store.readUpdates();
 		for (const frame of frames) Y.applyUpdate(room.doc, frame);
+		room.conflicted = (await store.getStatus()) === 'conflict';
 		return room;
 	}
 
@@ -154,6 +155,13 @@ export class Room {
 	/** True once a persistence failure has closed this room; the registry must not reuse it. */
 	get isFailed(): boolean {
 		return this.failed;
+	}
+
+	/** True while a save conflict with the file is awaiting a user decision (PLAN.md §9.5). */
+	conflicted = false;
+
+	markConflicted(): void {
+		this.conflicted = true;
 	}
 
 	receive(socket: WebSocket, message: Uint8Array): void {

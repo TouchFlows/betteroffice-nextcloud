@@ -33,8 +33,13 @@ class FakeStore {
 	readonly updates: Uint8Array[] = [];
 	checkpointed: Uint8Array | null = null;
 	failAppend = false;
+	status = 'active';
 
 	async ensureRoom(): Promise<void> {}
+
+	async getStatus(): Promise<string> {
+		return this.status;
+	}
 
 	async readUpdates(): Promise<Uint8Array[]> {
 		return this.checkpointed ? [this.checkpointed, ...this.updates] : [...this.updates];
@@ -232,6 +237,26 @@ test('lastWriterTarget keeps the last writer after they leave, and is null befor
 
 		assert.equal(room.saveTarget(), null);
 		assert.deepEqual(room.lastWriterTarget, { roomId: 'room-last-writer', fileId: 153, actingUser: 'alice' });
+	} finally {
+		room.destroy();
+	}
+});
+
+test('a room stored as conflicted loads as conflicted and stays so until decided', async () => {
+	const store = new FakeStore();
+	store.status = 'conflict';
+	const room = await Room.create('room-7', store as unknown as RoomStore);
+	try {
+		assert.equal(room.conflicted, true);
+	} finally {
+		room.destroy();
+	}
+});
+
+test('a room with no conflict is not marked conflicted', async () => {
+	const room = await Room.create('room-8', new FakeStore() as unknown as RoomStore);
+	try {
+		assert.equal(room.conflicted, false);
 	} finally {
 		room.destroy();
 	}

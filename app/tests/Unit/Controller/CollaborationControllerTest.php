@@ -6,6 +6,7 @@ namespace OCA\BetterOffice\Tests\Unit\Controller;
 
 use OCA\BetterOffice\Controller\CollaborationController;
 use OCA\BetterOffice\Db\Session;
+use OCA\BetterOffice\Service\ConflictService;
 use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\RoomService;
 use OCP\AppFramework\Http;
@@ -39,6 +40,7 @@ class CollaborationControllerTest extends TestCase {
 		$fileAccess->method('getReadableFile')->willReturn($file);
 
 		$session = new Session();
+		$session->setId(7);
 		$session->setRoomId('room-1');
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);
@@ -69,6 +71,7 @@ class CollaborationControllerTest extends TestCase {
 			$userSession,
 			$fileAccess,
 			$rooms,
+			$this->createStub(ConflictService::class),
 			$urlGenerator,
 		);
 
@@ -103,6 +106,7 @@ class CollaborationControllerTest extends TestCase {
 		$fileAccess->method('getReadableFile')->willReturn($file);
 
 		$session = new Session();
+		$session->setId(7);
 		$session->setRoomId('room-xlsx');
 
 		$rooms = $this->createMock(RoomService::class);
@@ -118,6 +122,7 @@ class CollaborationControllerTest extends TestCase {
 			$userSession,
 			$fileAccess,
 			$rooms,
+			$this->createStub(ConflictService::class),
 			$this->createStub(IURLGenerator::class),
 		);
 
@@ -137,6 +142,7 @@ class CollaborationControllerTest extends TestCase {
 			$userSession,
 			$this->createStub(FileAccessService::class),
 			$rooms,
+			$this->createStub(ConflictService::class),
 			$this->createStub(IURLGenerator::class),
 		);
 

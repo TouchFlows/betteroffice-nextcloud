@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\BetterOffice\Controller;
 
+use OCA\BetterOffice\Service\ConflictService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
 use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileNotFoundException;
@@ -32,6 +33,7 @@ class CollaborationController extends Controller {
 		private IUserSession $userSession,
 		private FileAccessService $fileAccess,
 		private RoomService $rooms,
+		private ConflictService $conflicts,
 		private IURLGenerator $urlGenerator,
 	) {
 		parent::__construct($appName, $request);
@@ -62,6 +64,7 @@ class CollaborationController extends Controller {
 		// format wired when this endpoint was written.
 		$session = $this->rooms->resolveSession($fileId, FileAccessService::formatForMimeType($file->getMimeType()), $file->getEtag());
 		$role = $file->isUpdateable() ? 'write' : 'read';
+		$conflict = $this->conflicts->findOpenForSession($session->getId());
 
 		return new JSONResponse([
 			'roomId' => $session->getRoomId(),
@@ -80,6 +83,7 @@ class CollaborationController extends Controller {
 			),
 			'role' => $role,
 			'seed' => $session->getSeed() === null ? null : base64_encode($session->getSeed()),
+			'openConflict' => $conflict === null ? null : ['id' => $conflict->getId()],
 		]);
 	}
 

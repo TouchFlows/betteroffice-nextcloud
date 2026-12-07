@@ -151,13 +151,56 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 	// server can vouch for an identity -- the awareness payload is whatever each
 	// browser wrote about itself. DOCX polls; the presentation editor is told by
 	// its provider instead, which is the only difference between them.
-	const { participants } = usePresenceRoster({
+	const { participants, conflict } = usePresenceRoster({
 		fileId,
 		relayUrl,
 		session,
 		active: collaboration.phase === 'live',
 		pollMs: PRESENCE_REFRESH_MS,
 	});
+	const [openConflictId, setOpenConflictId] = useState<number | null>(null);
+	const [decisionError, setDecisionError] = useState<string>();
+	const [deciding, setDeciding] = useState(false);
+
+	// Only a writer decides a conflict, so only a writer needs the id of the open one.
+	useEffect(() => {
+		if (!conflict || readOnly || relayUrl === '') return undefined;
+		let cancelled = false;
+		requestCollaborationSession(fileId)
+			.then((fresh) => {
+				if (!cancelled) setOpenConflictId(fresh.openConflictId);
+			})
+			.catch(() => {
+				if (!cancelled) setOpenConflictId(null);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [conflict, readOnly, relayUrl, fileId]);
+
+	// A decision starts a new room, so the page reloads onto it: nothing from the old room carries over.
+	const decide = async (decision: 'replace' | 'keep') => {
+		if (openConflictId === null) {
+			window.location.reload();
+			return;
+		}
+		setDeciding(true);
+		setDecisionError(undefined);
+		try {
+			await axios.post(
+				generateUrl('/apps/betteroffice/conflicts/{conflictId}/resolve', { conflictId: openConflictId }),
+				new URLSearchParams({ decision }),
+			);
+			window.location.reload();
+		} catch (error) {
+			setDeciding(false);
+			setDecisionError(
+				isAxiosError(error) && error.response?.status === 409
+					? t('betteroffice', 'The file changed again. Reload the page and decide again.')
+					: t('betteroffice', 'The decision could not be saved. Try again.'),
+			);
+		}
+	};
 
 	const clearReconnect = useCallback(() => {
 		if (reconnectTimer.current !== null) {
@@ -277,6 +320,14 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 	return (
 		<div className="betteroffice-editor">
 			<SaveStatusBanner status={saveStatus} />
+			{conflict && !readOnly ? (
+				<ConflictBanner
+					hasOpenConflict={openConflictId !== null}
+					deciding={deciding}
+					error={decisionError}
+					onDecide={(decision) => void decide(decision)}
+				/>
+			) : null}
 			<CollaborationStatusBar state={collaboration} participants={participants} />
 			<DocxEditor
 				ref={editorRef}
@@ -297,6 +348,41 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 				}}
 				collaboration={collaborationOptions}
 			/>
+		</div>
+	);
+}
+
+function ConflictBanner({
+	hasOpenConflict,
+	deciding,
+	error,
+	onDecide,
+}: {
+	hasOpenConflict: boolean;
+	deciding: boolean;
+	error?: string;
+	onDecide: (decision: 'replace' | 'keep') => void;
+}) {
+	return (
+		<div className="betteroffice-conflict-banner" role="alert">
+			<p>
+				{t('betteroffice', 'This document changed outside BetterOffice. Your collaborative edits were kept as a copy beside it.')}
+			</p>
+			{hasOpenConflict ? (
+				<div className="betteroffice-conflict-banner__actions">
+					<button type="button" disabled={deciding} onClick={() => onDecide('replace')}>
+						{t('betteroffice', 'Replace the document with the recovered copy')}
+					</button>
+					<button type="button" disabled={deciding} onClick={() => onDecide('keep')}>
+						{t('betteroffice', 'Keep the document as it is')}
+					</button>
+				</div>
+			) : (
+				<button type="button" onClick={() => window.location.reload()}>
+					{t('betteroffice', 'Reload to continue')}
+				</button>
+			)}
+			{error ? <p>{error}</p> : null}
 		</div>
 	);
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchPresence, PresenceAuthError, type PresenceParticipant } from './presence';
+import { fetchPresenceSnapshot, PresenceAuthError, type PresenceParticipant, type PresenceSnapshot } from './presence';
 import { requestCollaborationSession, type CollaborationSession } from './session';
 
 /**
@@ -40,6 +40,8 @@ export interface PresenceRosterOptions {
 
 export interface PresenceRoster {
 	participants: PresenceParticipant[];
+	/** A save conflict with the file awaits a decision; cleared when the room is not live. */
+	conflict: boolean;
 	/**
 	 * Schedules a read, coalesced: a trigger that arrives while one is already
 	 * scheduled is dropped, which is what keeps cursor-driven presence events
@@ -59,6 +61,7 @@ function sameParticipants(a: PresenceParticipant[], b: PresenceParticipant[]): b
 
 export function usePresenceRoster({ fileId, relayUrl, session, active, pollMs }: PresenceRosterOptions): PresenceRoster {
 	const [participants, setParticipants] = useState<PresenceParticipant[]>([]);
+	const [conflict, setConflict] = useState(false);
 	const tokenRef = useRef<{ roomId: string; token: string; at: number } | null>(null);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const readingRef = useRef(false);
@@ -75,19 +78,19 @@ export function usePresenceRoster({ fileId, relayUrl, session, active, pollMs }:
 		if (relayUrl === '' || readingRef.current) return;
 		readingRef.current = true;
 		try {
-			const load = async (): Promise<PresenceParticipant[]> => {
+			const load = async (): Promise<PresenceSnapshot> => {
 				let token = tokenRef.current;
 				if (token === null || Date.now() - token.at >= TOKEN_REUSE_MS) {
 					const fresh = await requestCollaborationSession(fileId);
 					token = { roomId: fresh.roomId, token: fresh.token, at: Date.now() };
 					tokenRef.current = token;
 				}
-				return fetchPresence(relayUrl, token.roomId, token.token);
+				return fetchPresenceSnapshot(relayUrl, token.roomId, token.token);
 			};
 
-			let roster: PresenceParticipant[];
+			let snapshot: PresenceSnapshot;
 			try {
-				roster = await load();
+				snapshot = await load();
 			} catch (error) {
 				if (!(error instanceof PresenceAuthError)) throw error;
 				// 401/403: this token is dead for good -- expired, or signed for a
@@ -95,15 +98,18 @@ export function usePresenceRoster({ fileId, relayUrl, session, active, pollMs }:
 				// window runs out would leave the roster empty for minutes, so
 				// forget it and resolve a new session straight away.
 				tokenRef.current = null;
-				roster = await load();
+				snapshot = await load();
 			}
 			// Only a changed roster is worth a re-render: the editors below are
 			// heavy components and a poll must not re-render them for nothing.
+			const roster = snapshot.participants;
 			setParticipants((current) => (sameParticipants(current, roster) ? current : roster));
+			setConflict(snapshot.conflict);
 		} catch {
 			// Presence is informational: a relay that cannot answer it must not
 			// affect editing, and a stale roster is worse than none.
 			setParticipants([]);
+			setConflict(false);
 		} finally {
 			readingRef.current = false;
 		}
@@ -123,6 +129,7 @@ export function usePresenceRoster({ fileId, relayUrl, session, active, pollMs }:
 	useEffect(() => {
 		if (!active || relayUrl === '') {
 			setParticipants([]);
+			setConflict(false);
 			return;
 		}
 		refresh(0);
@@ -141,5 +148,5 @@ export function usePresenceRoster({ fileId, relayUrl, session, active, pollMs }:
 		[],
 	);
 
-	return { participants, refresh };
+	return { participants, conflict, refresh };
 }

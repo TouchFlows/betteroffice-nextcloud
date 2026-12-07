@@ -28,6 +28,8 @@ use OCP\DB\Types;
  * @method string|null getSavedEtag()
  * @method void setSavedEtag(?string $savedEtag)
  * @method string|null getSeed()
+ * @method int getEpoch()
+ * @method void setEpoch(int $epoch)
  * @method void setSeed(?string $seed)
  * @method string getStatus()
  * @method void setStatus(string $status)
@@ -45,6 +47,7 @@ class Session extends Entity {
 	protected $savedEtag;
 	protected $saveFence;
 	protected $seed;
+	protected $epoch;
 	protected $status;
 	protected $createdAt;
 	protected $updatedAt;
@@ -58,6 +61,7 @@ class Session extends Entity {
 		$this->addType('savedEtag', Types::STRING);
 		$this->addType('saveFence', Types::BIGINT);
 		$this->addType('seed', Types::BLOB);
+		$this->addType('epoch', Types::BIGINT);
 		$this->addType('status', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME_IMMUTABLE);
 		$this->addType('updatedAt', Types::DATETIME_IMMUTABLE);
