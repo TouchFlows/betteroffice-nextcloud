@@ -51,7 +51,7 @@ class RelaySaveService {
 	 * @return string the new ETag
 	 * @throws RelayRequestException|FileAccessException|StaleEtagException|UnsupportedFileTypeException
 	 */
-	public function save(int $fileId, array $requestClaims, array $leaseClaims, string $content, string $expectedEtag): string {
+	public function save(int $fileId, array $requestClaims, array $leaseClaims, string $content): string {
 		$this->assertRequestFor($fileId, $requestClaims, 'save');
 		$userId = (string)$requestClaims['sub'];
 
@@ -64,9 +64,10 @@ class RelaySaveService {
 		}
 
 		try {
-			return $this->documents->save($userId, $fileId, $content, $expectedEtag);
+			return $this->documents->save($userId, $fileId, $content, $session->getSavedEtag());
 		} catch (StaleEtagException $error) {
 			// The file changed outside the room: keep the collaborative state as a copy, never overwrite (PLAN.md §9.5).
+			$expectedEtag = $session->getSavedEtag();
 			$externalEtag = $this->fileAccess->getWritableFile($userId, $fileId)->getEtag();
 			$this->conflicts->record($session, $file, $content, $expectedEtag, $externalEtag);
 			throw $error;

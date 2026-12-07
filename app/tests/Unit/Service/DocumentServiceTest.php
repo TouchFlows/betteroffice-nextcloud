@@ -7,11 +7,13 @@ namespace OCA\BetterOffice\Tests\Unit\Service;
 use OCA\BetterOffice\Service\DocumentService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
 use OCA\BetterOffice\Service\FileAccessService;
+use OCA\BetterOffice\Service\RoomService;
 use OCA\BetterOffice\Service\StaleEtagException;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 class DocumentServiceTest extends TestCase {
@@ -20,7 +22,7 @@ class DocumentServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->fileAccess = $this->createStub(FileAccessService::class);
-		$this->service = new DocumentService($this->fileAccess);
+		$this->service = new DocumentService($this->fileAccess, $this->createStub(RoomService::class));
 	}
 
 	public function testReadLocksSharedAndAlwaysUnlocks(): void {
@@ -84,7 +86,7 @@ class DocumentServiceTest extends TestCase {
 		$rootFolder = $this->createStub(IRootFolder::class);
 		$rootFolder->method('getUserFolder')->willReturn($userFolder);
 
-		$service = new DocumentService(new FileAccessService($rootFolder));
+		$service = new DocumentService(new FileAccessService($rootFolder), $this->createStub(RoomService::class));
 
 		$document = $service->read('alice', 42);
 
@@ -132,9 +134,22 @@ class DocumentServiceTest extends TestCase {
 		$rootFolder = $this->createStub(IRootFolder::class);
 		$rootFolder->method('getUserFolder')->willReturn($userFolder);
 
-		$service = new DocumentService(new FileAccessService($rootFolder));
+		$service = new DocumentService(new FileAccessService($rootFolder), $this->createStub(RoomService::class));
 
 		$this->expectException(FileAccessDeniedException::class);
+		$service->save('alice', 42, 'new bytes', '"etag-1"');
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
+	public function testSaveRecordsTheETagItLeftBehindAsTheSessionsSavedEtag(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getEtag')->willReturnOnConsecutiveCalls('"etag-1"', '"etag-2"');
+		$file->method('getMimeType')->willReturn('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+		$this->fileAccess->method('getWritableFile')->willReturn($file);
+		$rooms = $this->createMock(RoomService::class);
+		$rooms->expects(self::once())->method('recordSavedEtag')->with(42, self::isString(), '"etag-2"');
+		$service = new DocumentService($this->fileAccess, $rooms);
+
 		$service->save('alice', 42, 'new bytes', '"etag-1"');
 	}
 

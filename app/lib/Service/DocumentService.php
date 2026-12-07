@@ -17,6 +17,7 @@ use OCP\Lock\ILockingProvider;
 class DocumentService {
 	public function __construct(
 		private FileAccessService $fileAccess,
+		private RoomService $rooms,
 	) {
 	}
 
@@ -72,6 +73,9 @@ class DocumentService {
 			throw new StaleEtagException("File {$fileId} was modified; expected etag {$expectedEtag}, found {$file->getEtag()}");
 		}
 		$file->putContent($content);
-		return $file->getEtag();
+		$etag = $file->getEtag();
+		$this->rooms->recordSavedEtag($fileId, $file->getMimeType(), $etag);
+
+		return $etag;
 	}
 }
