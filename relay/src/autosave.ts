@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'mariadb';
-import type { Doc } from 'yjs';
+import type { Doc, Transaction } from 'yjs';
 import type { SaveConfig } from './config.js';
 import type { Room } from './room.js';
 import { HttpDocumentGateway } from './saveGateway.js';
@@ -18,6 +18,17 @@ export interface AutosaveOptions {
 	maxIntervalMs: number;
 	/** Failed attempts retried with a doubling delay before waiting for the next edit. */
 	maxRetries: number;
+	/** A save still running after this is abandoned as failed, so a hung save cannot block autosave or stop. */
+	saveTimeoutMs: number;
+}
+
+/** Rejects if `work` has not settled within `ms`. The work itself is left to finish or fail on its own. */
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`save did not finish within ${ms} ms`)), ms);
+	});
+	return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -65,15 +76,18 @@ export class Autosaver {
 		await this.current;
 		if (!saveFirst || this.dirtySince === null || !this.saveOnStop || this.conflicted) return;
 		try {
-			const outcome = await this.saveOnStop();
+			const outcome = await withTimeout(this.saveOnStop(), this.options.saveTimeoutMs);
 			if (outcome !== 'saved') this.log(`[relay] save before close: ${outcome}`);
 		} catch (error) {
 			this.log(`[relay] save before close failed: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
-	private readonly onUpdate = (): void => {
+	private readonly onUpdate = (_update: Uint8Array, _origin: unknown, _doc: Doc, transaction: Transaction): void => {
 		if (this.stopped || this.conflicted) return;
+		// The first update into an empty room is the seed arriving from the editor, not an
+		// edit. Saving it would only re-serialize the file the room was seeded from.
+		if (transaction.beforeState.size === 0) return;
 		this.edits += 1;
 		this.failures = 0;
 		this.dirtySince ??= Date.now();
@@ -99,7 +113,9 @@ export class Autosaver {
 		const editsAtStart = this.edits;
 		let next: number | null = null;
 		try {
-			const outcome = await this.save();
+			this.log(`[relay-diag] autosave attempt start edits=${editsAtStart}`);
+			const outcome = await withTimeout(this.save(), this.options.saveTimeoutMs);
+			this.log(`[relay-diag] autosave attempt outcome=${outcome}`);
 			if (outcome === 'stale-etag') {
 				// The file changed outside the room (PLAN.md §9.5). Retrying cannot succeed
 				// until a person decides what to do, so autosave stops and the state is kept.
@@ -166,6 +182,7 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 			debounceMs: config.debounceSeconds * 1000,
 			maxIntervalMs: config.maxIntervalSeconds * 1000,
 			maxRetries: config.maxRetries,
+			saveTimeoutMs: config.saveTimeoutSeconds * 1000,
 		},
 		undefined,
 		// After the last editor leaves, the save names the last writer, not a connected one.

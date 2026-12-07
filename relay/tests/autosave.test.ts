@@ -5,7 +5,7 @@ import { Autosaver, type AutosaveOptions } from '../src/autosave.js';
 import type { LiveSaveOutcome } from '../src/saveRun.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const FAST: AutosaveOptions = { debounceMs: 30, maxIntervalMs: 200, maxRetries: 2 };
+const FAST: AutosaveOptions = { debounceMs: 30, maxIntervalMs: 200, maxRetries: 2, saveTimeoutMs: 1_000 };
 
 /** Replies with the scripted outcomes in order, then 'saved'. Counts every attempt. */
 function scripted(outcomes: LiveSaveOutcome[] = []): { attempts: number; save: () => Promise<LiveSaveOutcome> } {
@@ -16,12 +16,21 @@ function scripted(outcomes: LiveSaveOutcome[] = []): { attempts: number; save: (
 	return script;
 }
 
+/** A room that already holds its seed, as one a client has synced into: edits to it are real edits. */
+function seededDoc(): Y.Doc {
+	const source = new Y.Doc();
+	source.getText('body').insert(0, 'seed');
+	const doc = new Y.Doc();
+	Y.applyUpdate(doc, Y.encodeStateAsUpdate(source));
+	return doc;
+}
+
 function edit(doc: Y.Doc): void {
 	doc.getText('body').insert(0, 'x');
 }
 
 test('a burst of edits is saved once, after the debounce', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted();
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
 	autosaver.start();
@@ -37,7 +46,7 @@ test('a burst of edits is saved once, after the debounce', async () => {
 });
 
 test('edits that never go quiet are still saved within the maximum interval', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted();
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
 	autosaver.start();
@@ -68,7 +77,7 @@ test('nothing is saved while nothing has changed', async () => {
 });
 
 test('a refused save is retried, and the edit is clean once a retry succeeds', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted(['lease-held']);
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
 	autosaver.start();
@@ -84,7 +93,7 @@ test('a refused save is retried, and the edit is clean once a retry succeeds', a
 });
 
 test('retries stop after the limit and resume on the next edit', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted(['lease-held', 'lease-held', 'lease-held']);
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
 	autosaver.start();
@@ -101,7 +110,7 @@ test('retries stop after the limit and resume on the next edit', async () => {
 });
 
 test('a thrown save error is logged and retried', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const logged: string[] = [];
 	let attempts = 0;
 	const autosaver = new Autosaver(
@@ -126,7 +135,7 @@ test('a thrown save error is logged and retried', async () => {
 });
 
 test('stop cancels a pending save and ignores later edits', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted();
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
 	autosaver.start();
@@ -138,10 +147,10 @@ test('stop cancels a pending save and ignores later edits', async () => {
 });
 
 test('stop(true) saves an unsaved edit before it resolves', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted();
 	const finalSave = scripted();
-	const autosaver = new Autosaver(doc, save.save, { debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0 }, () => {}, finalSave.save);
+	const autosaver = new Autosaver(doc, save.save, { debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0, saveTimeoutMs: 1_000 }, () => {}, finalSave.save);
 	autosaver.start();
 	edit(doc);
 
@@ -152,7 +161,7 @@ test('stop(true) saves an unsaved edit before it resolves', async () => {
 });
 
 test('stop(true) saves nothing when nothing is unsaved', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const finalSave = scripted();
 	const autosaver = new Autosaver(doc, scripted().save, FAST, () => {}, finalSave.save);
 	autosaver.start();
@@ -163,9 +172,9 @@ test('stop(true) saves nothing when nothing is unsaved', async () => {
 });
 
 test('stop() without saveFirst leaves an unsaved edit for the next writer', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const finalSave = scripted();
-	const autosaver = new Autosaver(doc, scripted().save, { debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0 }, () => {}, finalSave.save);
+	const autosaver = new Autosaver(doc, scripted().save, { debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0, saveTimeoutMs: 1_000 }, () => {}, finalSave.save);
 	autosaver.start();
 	edit(doc);
 
@@ -175,12 +184,12 @@ test('stop() without saveFirst leaves an unsaved edit for the next writer', asyn
 });
 
 test('a failed final save is logged and does not throw out of stop', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const logged: string[] = [];
 	const autosaver = new Autosaver(
 		doc,
 		scripted().save,
-		{ debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0 },
+		{ debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0, saveTimeoutMs: 1_000 },
 		(message) => logged.push(message),
 		async () => 'lease-held',
 	);
@@ -193,7 +202,7 @@ test('a failed final save is logged and does not throw out of stop', async () =>
 });
 
 test('a stale ETag stops autosave, reports the conflict once, and makes no further attempts', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted(['stale-etag']);
 	const conflicts: string[] = [];
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {}, undefined, () => conflicts.push('conflict'));
@@ -214,7 +223,7 @@ test('a stale ETag stops autosave, reports the conflict once, and makes no furth
 });
 
 test('stop(true) does not retry a save into a conflict', async () => {
-	const doc = new Y.Doc();
+	const doc = seededDoc();
 	const save = scripted(['stale-etag']);
 	const finalSave = scripted(['stale-etag']);
 	const autosaver = new Autosaver(doc, save.save, FAST, () => {}, () => finalSave.save());
@@ -223,4 +232,62 @@ test('stop(true) does not retry a save into a conflict', async () => {
 	await sleep(150);
 	await autosaver.stop(true);
 	assert.equal(finalSave.attempts, 0, 'the closing save is skipped once the room is in conflict');
+});
+
+test('a save that never finishes is abandoned after the timeout, logged, and retried', async () => {
+	const doc = seededDoc();
+	const logged: string[] = [];
+	let attempts = 0;
+	const autosaver = new Autosaver(
+		doc,
+		async () => {
+			attempts += 1;
+			if (attempts === 1) return new Promise<LiveSaveOutcome>(() => {});
+			return 'saved';
+		},
+		{ ...FAST, saveTimeoutMs: 50 },
+		(message) => logged.push(message),
+	);
+	autosaver.start();
+	try {
+		edit(doc);
+		await sleep(250);
+		assert.equal(attempts, 2);
+		assert.ok(logged.some((message) => message.includes('did not finish within 50 ms')));
+	} finally {
+		autosaver.stop();
+	}
+});
+
+test('stop(true) returns even when the final save never finishes', async () => {
+	const doc = seededDoc();
+	const logged: string[] = [];
+	const autosaver = new Autosaver(
+		doc,
+		scripted().save,
+		{ debounceMs: 1_000, maxIntervalMs: 5_000, maxRetries: 0, saveTimeoutMs: 50 },
+		(message) => logged.push(message),
+		() => new Promise<LiveSaveOutcome>(() => {}),
+	);
+	autosaver.start();
+	edit(doc);
+	const outcome = await Promise.race([autosaver.stop(true).then(() => 'stopped'), sleep(1_000).then(() => 'hung')]);
+	assert.equal(outcome, 'stopped');
+	assert.ok(logged.some((message) => message.includes('save before close failed')));
+});
+
+test('the seed arriving in an empty room is not an edit, so nothing is saved', async () => {
+	const source = new Y.Doc();
+	source.getText('body').insert(0, 'seed');
+	const doc = new Y.Doc();
+	const save = scripted();
+	const autosaver = new Autosaver(doc, save.save, FAST, () => {});
+	autosaver.start();
+	try {
+		Y.applyUpdate(doc, Y.encodeStateAsUpdate(source));
+		await sleep(120);
+		assert.equal(save.attempts, 0);
+	} finally {
+		autosaver.stop();
+	}
 });

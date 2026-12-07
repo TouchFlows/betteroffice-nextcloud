@@ -43,6 +43,7 @@ export class HttpDocumentGateway implements DocumentGateway {
 	}
 
 	async writeDocument(input: SaveTarget & { bytes: Uint8Array; expectedEtag: string; leaseToken: string }): Promise<{ etag: string }> {
+		console.error(`[relay-diag] PUT ${this.documentUrl(input.fileId)} bytes=${input.bytes.length} sending`);
 		const response = await this.fetchImpl(this.documentUrl(input.fileId), {
 			method: 'PUT',
 			headers: {
