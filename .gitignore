@@ -13,6 +13,8 @@ dist/
 /app/js/
 /app/assets/
 /app/css/fonts/
+/app/css/betteroffice-editor.css
+/app/css/chunk-*.chunk.css
 /app/tests/e2e/.harness-dist/
 
 # Relay build output and local secrets
