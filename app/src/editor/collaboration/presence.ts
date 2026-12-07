@@ -48,11 +48,25 @@ export class PresenceAuthError extends Error {
 	}
 }
 
+export interface PresenceSnapshot {
+	participants: PresenceParticipant[];
+	/** A save conflict with the file is awaiting a decision (PLAN.md §9.5). */
+	conflict: boolean;
+}
+
 export async function fetchPresence(
 	relayUrl: string,
 	roomId: string,
 	token: string,
 ): Promise<PresenceParticipant[]> {
+	return (await fetchPresenceSnapshot(relayUrl, roomId, token)).participants;
+}
+
+export async function fetchPresenceSnapshot(
+	relayUrl: string,
+	roomId: string,
+	token: string,
+): Promise<PresenceSnapshot> {
 	const response = await fetch(`${presenceUrl(relayUrl, roomId)}?token=${encodeURIComponent(token)}`, {
 		// The token is the whole authorisation; no Nextcloud session cookie may
 		// be sent to the relay.
@@ -66,12 +80,12 @@ export async function fetchPresence(
 		throw new Error(`Presence request failed: ${response.status}`);
 	}
 
-	const body = (await response.json()) as { participants?: unknown };
+	const body = (await response.json()) as { participants?: unknown; conflict?: unknown };
 	if (!Array.isArray(body.participants)) {
 		throw new Error('Malformed presence response');
 	}
 
-	return body.participants.flatMap((entry): PresenceParticipant[] => {
+	const participants = body.participants.flatMap((entry): PresenceParticipant[] => {
 		if (typeof entry !== 'object' || entry === null) return [];
 		const { name, avatar, role, self } = entry as Record<string, unknown>;
 		if (typeof name !== 'string' || (role !== 'read' && role !== 'write')) return [];
@@ -82,4 +96,6 @@ export async function fetchPresence(
 			self: self === true,
 		}];
 	});
+
+	return { participants, conflict: body.conflict === true };
 }

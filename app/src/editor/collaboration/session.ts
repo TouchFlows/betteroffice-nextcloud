@@ -20,6 +20,8 @@ export interface CollaborationSession {
 	role: CollaborationRole;
 	/** The authoritative room seed, or null when no client has created one yet. */
 	seed: Uint8Array | null;
+	/** The conflict this file is waiting on, if any, so a writer can decide it. */
+	openConflictId: number | null;
 }
 
 interface SessionResponse {
@@ -27,6 +29,7 @@ interface SessionResponse {
 	token?: unknown;
 	role?: unknown;
 	seed?: unknown;
+	openConflict?: unknown;
 }
 
 export function collaborationSessionUrl(fileId: number): string {
@@ -62,6 +65,9 @@ export async function requestCollaborationSession(fileId: number): Promise<Colla
 		token: data.token,
 		role: data.role,
 		seed: typeof data.seed === 'string' && data.seed !== '' ? decodeBase64(data.seed) : null,
+		openConflictId: typeof (data.openConflict as { id?: unknown } | null)?.id === 'number'
+			? (data.openConflict as { id: number }).id
+			: null,
 	};
 }
 
