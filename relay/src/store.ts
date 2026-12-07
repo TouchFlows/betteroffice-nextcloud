@@ -41,6 +41,11 @@ export class RoomStore {
 		}
 	}
 
+	/** Records the room's status (PLAN.md §9.5): 'active', or 'conflict' while an external change awaits a decision. */
+	async setStatus(status: 'active' | 'conflict'): Promise<void> {
+		await this.pool.query('UPDATE rooms SET status = ? WHERE room_id = ?', [status, this.roomId]);
+	}
+
 	async appendUpdate(update: Uint8Array): Promise<void> {
 		await this.pool.query('UPDATE rooms SET last_activity_at = CURRENT_TIMESTAMP WHERE room_id = ?', [this.roomId]);
 		await this.pool.query('INSERT INTO room_updates (room_id, update_bytes) VALUES (?, ?)', [

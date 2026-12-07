@@ -12,6 +12,7 @@
     "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
+    "@betteroffice/docx": "0.5.1",
     "lib0": "0.2.120",
     "mariadb": "3.5.5",
     "ws": "8.23.0",

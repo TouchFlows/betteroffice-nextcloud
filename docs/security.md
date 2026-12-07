@@ -51,7 +51,7 @@ at the repo root for how to report a vulnerability.
   inside the advisory's affected range: the fix landed only in 11.0.1, so no
   9.x release clears it. That chain is now the *only* consumer of `minimatch`
   in the lockfile; the `vite-plugin-dts` ones went with Vite 8. It is pinned
-  to 11.0.9 via `app/package.json`'s `overrides`, not left open, and that pin
+  to 11.0.10 via `app/package.json`'s `overrides`, not left open, and that pin
   is what keeps `npm audit --omit=dev` clean. The two-major jump is safe
   because `webdav` makes exactly one call, `minimatch(path, glob,
   { matchBase: true })`, and 11.x still exports `minimatch` and still honours

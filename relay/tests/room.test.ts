@@ -9,7 +9,7 @@ import type { RoomStore } from '../src/store.js';
 
 const MESSAGE_SYNC = 0;
 
-const WRITER: RoomParticipant = { userId: 'alice', name: 'Alice', avatar: null, role: 'write' };
+const WRITER: RoomParticipant = { userId: 'alice', name: 'Alice', avatar: null, role: 'write', fileId: 153 };
 
 /** Enough of `ws`'s `WebSocket` for `Room` to drive: readyState + send() + close(). */
 class FakeSocket {
@@ -148,6 +148,7 @@ test('join records the participant identity, and leave forgets it', async () => 
 			name: 'Bob',
 			avatar: 'https://cloud.example.test/index.php/avatar/bob/64',
 			role: 'read',
+			fileId: 153,
 		});
 
 		assert.deepEqual(
@@ -195,6 +196,42 @@ test('receive() applies an incoming sync update from one peer and persists it', 
 
 		assert.equal(room.doc.getText('body').toString(), 'hi');
 		assert.equal(store.updates.length, 1);
+	} finally {
+		room.destroy();
+	}
+});
+
+test('saveTarget names the file and a connected writer, and ignores readers', async () => {
+	const room = await Room.create('room-save-target', new FakeStore() as unknown as RoomStore);
+	try {
+		assert.equal(room.saveTarget(), null);
+
+		const reader = new FakeSocket();
+		room.join(reader as unknown as WebSocket, { ...WRITER, userId: 'bob', role: 'read' });
+		assert.equal(room.saveTarget(), null);
+
+		const writer = new FakeSocket();
+		room.join(writer as unknown as WebSocket, WRITER);
+		assert.deepEqual(room.saveTarget(), { roomId: 'room-save-target', fileId: 153, actingUser: 'alice' });
+
+		room.leave(writer as unknown as WebSocket);
+		assert.equal(room.saveTarget(), null);
+	} finally {
+		room.destroy();
+	}
+});
+
+test('lastWriterTarget keeps the last writer after they leave, and is null before any writer joins', async () => {
+	const room = await Room.create('room-last-writer', new FakeStore() as unknown as RoomStore);
+	try {
+		assert.equal(room.lastWriterTarget, null);
+
+		const writer = new FakeSocket();
+		room.join(writer as unknown as WebSocket, WRITER);
+		room.leave(writer as unknown as WebSocket);
+
+		assert.equal(room.saveTarget(), null);
+		assert.deepEqual(room.lastWriterTarget, { roomId: 'room-last-writer', fileId: 153, actingUser: 'alice' });
 	} finally {
 		room.destroy();
 	}

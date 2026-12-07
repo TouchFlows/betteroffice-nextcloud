@@ -43,4 +43,21 @@ class SessionMapper extends QBMapper {
 
 		return $query->executeStatement() > 0;
 	}
+
+	/**
+	 * Records `fence` as the newest save-lease token accepted for this room,
+	 * only if it is not older than the one already recorded (PLAN.md §9.2).
+	 * Returns false for a fence older than the recorded one, so a previous
+	 * leader's write is refused. The comparison runs in the UPDATE itself, so
+	 * two concurrent writers cannot both succeed.
+	 */
+	public function advanceSaveFence(int $id, int $fence): bool {
+		$query = $this->db->getQueryBuilder();
+		$query->update($this->getTableName())
+			->set('save_fence', $query->createNamedParameter($fence, IQueryBuilder::PARAM_INT))
+			->where($query->expr()->eq('id', $query->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->lte('save_fence', $query->createNamedParameter($fence, IQueryBuilder::PARAM_INT)));
+
+		return $query->executeStatement() > 0;
+	}
 }
