@@ -58,6 +58,7 @@ class EditorController extends Controller {
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
 		Util::addScript('betteroffice', 'betteroffice-editor');
 		Util::addStyle('betteroffice', 'style');
+		Util::addStyle('betteroffice', 'betteroffice-editor');
 
 		// Deployment configuration, not a constant (PLAN.md §14); empty until
 		// an admin sets it, which the frontend reads as "no collaboration

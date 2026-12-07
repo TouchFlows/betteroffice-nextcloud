@@ -105,6 +105,10 @@ export default createAppConfig(
 				],
 			},
 		}),
-		inlineCSS: true,
+		// Emit CSS as files, not JS strings. Inlined, the editor's stylesheet
+		// (@betteroffice/docx-react/styles.css) landed in betteroffice-settings.mjs,
+		// which the editor page never loads, so the toolbar rendered unstyled.
+		// The editor loads css/betteroffice-editor.css instead (EditorController).
+		inlineCSS: false,
 	},
 );
