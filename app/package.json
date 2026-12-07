@@ -10,7 +10,8 @@
     "typecheck:e2e": "node ./node_modules/typescript/bin/tsc --noEmit -p tests/e2e",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "test:e2e:repeat": "playwright test --config tests/e2e/playwright.config.ts --repeat-each=2",
-    "test:live": "node tests/live/presence-avatar.mjs"
+    "test:live": "node tests/live/presence-avatar.mjs",
+    "test:live:toolbar": "node tests/live/toolbar-layout.mjs"
   },
   "dependencies": {
     "@betteroffice/docx": "0.6.1",

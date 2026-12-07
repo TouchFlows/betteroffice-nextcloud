@@ -42,6 +42,7 @@ const SAVE_VARS = [
 	'BETTEROFFICE_RELAY_AUTOSAVE_DEBOUNCE_SECONDS',
 	'BETTEROFFICE_RELAY_AUTOSAVE_MAX_INTERVAL_SECONDS',
 	'BETTEROFFICE_RELAY_SAVE_MAX_RETRIES',
+	'BETTEROFFICE_RELAY_SAVE_TIMEOUT_SECONDS',
 ] as const;
 
 function withSaveEnv(values: Partial<Record<(typeof SAVE_VARS)[number], string>>, run: () => void): void {
@@ -101,5 +102,15 @@ test('loadSaveConfig rejects a maximum interval shorter than the debounce, and a
 	});
 	withSaveEnv({ ...base, BETTEROFFICE_RELAY_SAVE_MAX_RETRIES: '-1' }, () => {
 		assert.throws(() => loadSaveConfig(), /BETTEROFFICE_RELAY_SAVE_MAX_RETRIES/);
+	});
+});
+
+test('loadSaveConfig defaults the save timeout to 30 seconds, and rejects one not shorter than the lease TTL', () => {
+	const base = { BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret' };
+	withSaveEnv(base, () => {
+		assert.equal(loadSaveConfig().saveTimeoutSeconds, 30);
+	});
+	withSaveEnv({ ...base, BETTEROFFICE_RELAY_SAVE_TIMEOUT_SECONDS: '60' }, () => {
+		assert.throws(() => loadSaveConfig(), /must be shorter than the save lease TTL/);
 	});
 });

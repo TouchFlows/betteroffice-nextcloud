@@ -84,6 +84,13 @@ export interface WsTransportOptions {
  */
 export type CollaborationUrlResolver = () => string | Promise<string>;
 
+declare global {
+	interface Window {
+		/** Console switch for the relay's save diagnostics; true or false. Returns false when no editor is connected. */
+		betterofficeRelayDiagnostics?: (enabled: boolean) => boolean;
+	}
+}
+
 export class WsCollaborationTransport implements CollaborationTransport {
 	private socket: WebSocket | null = null;
 	private readonly listeners = new Set<(event: CollaborationTransportEvent) => void>();
@@ -100,6 +107,17 @@ export class WsCollaborationTransport implements CollaborationTransport {
 		options: WsTransportOptions = {},
 	) {
 		this.publishUpdates = options.publishUpdates ?? true;
+		if (typeof window !== 'undefined') {
+			window.betterofficeRelayDiagnostics = (enabled: boolean) => this.sendControl({ type: 'diagnostics', enabled });
+		}
+	}
+
+	/** Sends a JSON text frame the relay reads as a control message. False when the socket is not open. */
+	sendControl(message: Record<string, unknown>): boolean {
+		const socket = this.socket;
+		if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+		socket.send(JSON.stringify(message));
+		return true;
 	}
 
 	async connect(): Promise<void> {
