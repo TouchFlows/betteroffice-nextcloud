@@ -68,6 +68,7 @@ class RelaySaveServiceTest extends TestCase {
 		$session = new Session();
 		$session->setId(7);
 		$session->setEpoch(0);
+		$session->setSavedEtag('etag-saved');
 
 		return $session;
 	}
@@ -113,10 +114,10 @@ class RelaySaveServiceTest extends TestCase {
 		$sessions->expects(self::once())->method('advanceSaveFence')->with(7, 2)->willReturn(true);
 		$this->sessions = $sessions;
 		$documents = $this->createMock(DocumentService::class);
-		$documents->expects(self::once())->method('save')->with('alice', 1, 'content', 'etag-1')->willReturn('etag-2');
+		$documents->expects(self::once())->method('save')->with('alice', 1, 'content', 'etag-saved')->willReturn('etag-2');
 		$this->documents = $documents;
 
-		$etag = $this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1');
+		$etag = $this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
 
 		self::assertSame('etag-2', $etag);
 	}
@@ -130,7 +131,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->documents = $documents;
 
 		$this->assertRefused('stale-lease', fn () => $this->service()->save(
-			1, $this->requestClaims(), $this->leaseClaims(1), 'content', 'etag-1',
+			1, $this->requestClaims(), $this->leaseClaims(1), 'content',
 		));
 	}
 
@@ -142,7 +143,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->sessions = $sessions;
 
 		$this->assertRefused('wrong-room', fn () => $this->service()->save(
-			1, $this->requestClaims(), $this->leaseClaims(2, 'some-other-room'), 'content', 'etag-1',
+			1, $this->requestClaims(), $this->leaseClaims(2, 'some-other-room'), 'content',
 		));
 	}
 
@@ -151,7 +152,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->sessions->method('findByIdentity')->willThrowException(new DoesNotExistException('none'));
 
 		$this->assertRefused('no-session', fn () => $this->service()->save(
-			1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1',
+			1, $this->requestClaims(), $this->leaseClaims(2), 'content',
 		));
 	}
 
@@ -163,7 +164,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
 
 		$this->expectException(StaleEtagException::class);
-		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1');
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
 	}
 
 	public function testSaveRecordsAConflictCopyWithTheExternalEtagWhenTheFileChangedOutside(): void {
@@ -179,9 +180,9 @@ class RelaySaveServiceTest extends TestCase {
 
 		$this->conflicts->expects(self::once())
 			->method('record')
-			->with(self::isInstanceOf(Session::class), $file, 'content', 'etag-1', 'etag-external');
+			->with(self::isInstanceOf(Session::class), $file, 'content', 'etag-saved', 'etag-external');
 
 		$this->expectException(StaleEtagException::class);
-		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1');
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
 	}
 }

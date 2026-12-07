@@ -45,6 +45,21 @@ class RoomService {
 	}
 
 	/**
+	 * Every write to the file leaves its ETag here, so the next room save is
+	 * checked against what the file was last known to be, not against whatever
+	 * the relay read a moment earlier (PLAN.md §9.5).
+	 */
+	public function recordSavedEtag(int $fileId, string $mimeType, string $etag): void {
+		try {
+			$session = $this->sessions->findByIdentity($this->instanceId(), $fileId, FileAccessService::formatForMimeType($mimeType));
+		} catch (DoesNotExistException) {
+			return;
+		}
+		$session->setSavedEtag($etag);
+		$this->sessions->update($session);
+	}
+
+	/**
 	 * Atomic room/seed initialisation (§8.2 steps 1-6; steps 7-8, applying
 	 * persisted updates and connecting the provider, are the frontend's
 	 * job once it has this session's room id). Returns the one

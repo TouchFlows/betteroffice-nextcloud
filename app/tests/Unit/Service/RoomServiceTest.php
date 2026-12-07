@@ -51,6 +51,31 @@ class RoomServiceTest extends TestCase {
 	}
 
 	#[AllowMockObjectsWithoutExpectations]
+	public function testRecordSavedEtagStoresTheEtagOnTheSession(): void {
+		$session = new Session();
+		$session->setSavedEtag('"etag-old"');
+		$this->sessions = $this->createMock(SessionMapper::class);
+		$this->sessions->method('findByIdentity')->with('instance-1', 42, 'docx')->willReturn($session);
+		$this->sessions->expects(self::once())
+			->method('update')
+			->with(self::callback(fn (Session $s): bool => $s->getSavedEtag() === '"etag-new"'))
+			->willReturnArgument(0);
+		$this->service = new RoomService($this->sessions, $this->secret, $this->config, $this->time);
+
+		$this->service->recordSavedEtag(42, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '"etag-new"');
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
+	public function testRecordSavedEtagIsANoOpForAFileWithNoSession(): void {
+		$this->sessions = $this->createMock(SessionMapper::class);
+		$this->sessions->method('findByIdentity')->willThrowException(new DoesNotExistException('none'));
+		$this->sessions->expects(self::never())->method('update');
+		$this->service = new RoomService($this->sessions, $this->secret, $this->config, $this->time);
+
+		$this->service->recordSavedEtag(42, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '"etag-new"');
+	}
+
+	#[AllowMockObjectsWithoutExpectations]
 	public function testEpochZeroKeepsTheRoomIdAnExistingRoomAlreadyHas(): void {
 		self::assertSame(
 			$this->service->computeRoomId('instance-1', 42, 'docx'),

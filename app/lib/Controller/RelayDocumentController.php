@@ -87,17 +87,13 @@ class RelayDocumentController extends Controller {
 			return new JSONResponse(['reason' => $error->reason], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$expectedEtag = $this->request->getHeader('If-Match');
-		if ($expectedEtag === '') {
-			return new JSONResponse(['reason' => 'missing-if-match'], Http::STATUS_BAD_REQUEST);
-		}
 		$content = file_get_contents('php://input');
 		if ($content === false) {
 			return new JSONResponse(['reason' => 'unreadable-body'], Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
-			$etag = $this->saves->save($fileId, $claims, $leaseClaims, $content, $expectedEtag);
+			$etag = $this->saves->save($fileId, $claims, $leaseClaims, $content);
 		} catch (RelayRequestException $error) {
 			return $this->refusal($error);
 		} catch (StaleEtagException) {
