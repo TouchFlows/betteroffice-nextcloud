@@ -6,7 +6,7 @@ namespace OCA\BetterOffice\Migration;
 
 use Closure;
 use OCP\DB\ISchemaWrapper;
-use OCP\DB\Schema\ColumnType;
+use OCP\DB\Types;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
@@ -23,7 +23,7 @@ class Version000200Date20261204120000 extends SimpleMigrationStep {
 	public function changeSchema(IOutput $output, Closure $schemaClosure, array $options): ?ISchemaWrapper {
 		$schema = $schemaClosure();
 		$table = $schema->getTable('betteroffice_sessions');
-		$table->addColumn('save_fence', ColumnType::Bigint, ['notnull' => true, 'default' => 0]);
+		$table->addColumn('save_fence', Types::BIGINT, ['notnull' => true, 'default' => 0]);
 
 		return $schema;
 	}

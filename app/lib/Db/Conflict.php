@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Db;
 
 use OCP\AppFramework\Db\Entity;
-use OCP\DB\Schema\ColumnType;
 use OCP\DB\Types;
 
 /**
@@ -35,10 +34,10 @@ class Conflict extends Entity {
 	protected $createdAt;
 
 	public function __construct() {
-		$this->addType('sessionId', ColumnType::Bigint);
+		$this->addType('sessionId', Types::BIGINT);
 		$this->addType('originalEtag', Types::STRING);
 		$this->addType('externalEtag', Types::STRING);
-		$this->addType('conflictFileId', ColumnType::Bigint);
+		$this->addType('conflictFileId', Types::BIGINT);
 		$this->addType('status', Types::STRING);
 		$this->addType('createdAt', Types::DATETIME_IMMUTABLE);
 	}
