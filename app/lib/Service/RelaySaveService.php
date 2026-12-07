@@ -27,6 +27,7 @@ class RelaySaveService {
 		private FileAccessService $fileAccess,
 		private SessionMapper $sessions,
 		private RoomService $rooms,
+		private ConflictService $conflicts,
 	) {
 	}
 
@@ -63,7 +64,14 @@ class RelaySaveService {
 			throw new RelayRequestException('stale-lease');
 		}
 
-		return $this->documents->save($userId, $fileId, $content, $expectedEtag);
+		try {
+			return $this->documents->save($userId, $fileId, $content, $expectedEtag);
+		} catch (StaleEtagException $error) {
+			// The file changed outside the room: keep the collaborative state as a copy, never overwrite (PLAN.md §9.5).
+			$externalEtag = $this->fileAccess->getWritableFile($userId, $fileId)->getEtag();
+			$this->conflicts->record($session, $file, $content, $expectedEtag, $externalEtag);
+			throw $error;
+		}
 	}
 
 	/** @param array<string, mixed> $claims */

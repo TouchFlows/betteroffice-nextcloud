@@ -6,6 +6,7 @@ namespace OCA\BetterOffice\Tests\Unit\Service;
 
 use OCA\BetterOffice\Db\Session;
 use OCA\BetterOffice\Db\SessionMapper;
+use OCA\BetterOffice\Service\ConflictService;
 use OCA\BetterOffice\Service\Document;
 use OCA\BetterOffice\Service\DocumentService;
 use OCA\BetterOffice\Service\FileAccessService;
@@ -25,12 +26,14 @@ class RelaySaveServiceTest extends TestCase {
 	private FileAccessService $fileAccess;
 	private SessionMapper $sessions;
 	private RoomService $rooms;
+	private ConflictService $conflicts;
 
 	protected function setUp(): void {
 		$this->documents = $this->createStub(DocumentService::class);
 		$this->fileAccess = $this->createStub(FileAccessService::class);
 		$this->sessions = $this->createStub(SessionMapper::class);
 		$this->rooms = $this->createStub(RoomService::class);
+		$this->conflicts = $this->createStub(ConflictService::class);
 		$this->rooms->method('instanceId')->willReturn('instance-1');
 		$this->rooms->method('computeRoomId')->willReturn(self::ROOM);
 		$this->documents->method('read')->willReturn(new Document(
@@ -39,7 +42,7 @@ class RelaySaveServiceTest extends TestCase {
 	}
 
 	private function service(): RelaySaveService {
-		return new RelaySaveService($this->documents, $this->fileAccess, $this->sessions, $this->rooms);
+		return new RelaySaveService($this->documents, $this->fileAccess, $this->sessions, $this->rooms, $this->conflicts);
 	}
 
 	/** @return array<string, mixed> */
@@ -55,6 +58,7 @@ class RelaySaveServiceTest extends TestCase {
 	private function fileOfType(string $mime): File {
 		$file = $this->createStub(File::class);
 		$file->method('getMimeType')->willReturn($mime);
+		$file->method('getEtag')->willReturn('etag-external');
 
 		return $file;
 	}
@@ -154,6 +158,25 @@ class RelaySaveServiceTest extends TestCase {
 		$this->sessions->method('advanceSaveFence')->willReturn(true);
 		$this->documents = $this->createStub(DocumentService::class);
 		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
+
+		$this->expectException(StaleEtagException::class);
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1');
+	}
+
+	public function testSaveRecordsAConflictCopyWithTheExternalEtagWhenTheFileChangedOutside(): void {
+		$file = $this->createStub(File::class);
+		$file->method('getMimeType')->willReturn(self::DOCX);
+		$file->method('getEtag')->willReturn('etag-external');
+		$this->fileAccess->method('getWritableFile')->willReturn($file);
+		$this->conflicts = $this->createMock(ConflictService::class);
+		$this->sessions->method('findByIdentity')->willReturn($this->session());
+		$this->sessions->method('advanceSaveFence')->willReturn(true);
+		$this->documents = $this->createStub(DocumentService::class);
+		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
+
+		$this->conflicts->expects(self::once())
+			->method('record')
+			->with(self::isInstanceOf(Session::class), $file, 'content', 'etag-1', 'etag-external');
 
 		$this->expectException(StaleEtagException::class);
 		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content', 'etag-1');
