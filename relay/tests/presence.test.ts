@@ -239,3 +239,33 @@ test('presence requires a token for that room, from the configured origin', asyn
 test.after(async () => {
 	await pool.end();
 });
+
+test('presence reports a room whose save conflict is awaiting a decision', async () => {
+	await withServer(async (port) => {
+		const roomId = `presence-conflict-${randomUUID()}`;
+		await pool.query('INSERT INTO rooms (room_id, status) VALUES (?, ?)', [roomId, 'conflict']);
+		const aliceToken = token({ roomId, role: 'write' });
+		const alice = await connect(port, roomId, aliceToken);
+		try {
+			const response = await getPresence(port, roomId, `?token=${aliceToken}`);
+			assert.equal(JSON.parse(response.body).conflict, true);
+		} finally {
+			alice.close();
+			await pool.query('DELETE FROM rooms WHERE room_id = ?', [roomId]);
+		}
+	});
+});
+
+test('presence reports no conflict for a room without one', async () => {
+	await withServer(async (port) => {
+		const roomId = `presence-clear-${randomUUID()}`;
+		const aliceToken = token({ roomId, role: 'write' });
+		const alice = await connect(port, roomId, aliceToken);
+		try {
+			const response = await getPresence(port, roomId, `?token=${aliceToken}`);
+			assert.equal(JSON.parse(response.body).conflict, false);
+		} finally {
+			alice.close();
+		}
+	});
+});

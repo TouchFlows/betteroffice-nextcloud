@@ -123,6 +123,11 @@ export class Autosaver {
 		if (next !== null && !this.stopped) this.schedule(next);
 	}
 
+	/** For a room already conflicted in storage: edits wait for a user decision instead of saving. */
+	startConflicted(): void {
+		this.conflicted = true;
+	}
+
 	private enterConflict(): void {
 		this.conflicted = true;
 		clearTimeout(this.timer);
@@ -166,11 +171,13 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 		// After the last editor leaves, the save names the last writer, not a connected one.
 		() => saveAs(room.doc, room.lastWriterTarget, deps),
 		() => {
+			room.markConflicted();
 			new RoomStore(pool, room.id).setStatus('conflict').catch((error: unknown) =>
 				console.error(`[relay] room ${room.id}: could not record the conflict`, error),
 			);
 		},
 	);
+	if (room.conflicted) autosaver.startConflicted();
 	autosaver.start();
 	return autosaver;
 }

@@ -117,5 +117,5 @@ async function respond(
 		'cache-control': 'no-store',
 		'access-control-allow-origin': config.allowedOrigin,
 	});
-	response.end(JSON.stringify({ participants }));
+	response.end(JSON.stringify({ participants, conflict: room?.conflicted ?? false }));
 }

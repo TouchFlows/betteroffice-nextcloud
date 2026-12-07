@@ -41,6 +41,12 @@ export class RoomStore {
 		}
 	}
 
+	/** The room's stored status; a conflict survives a relay restart (PLAN.md §9.5). */
+	async getStatus(): Promise<string> {
+		const rows: Array<{ status: string }> = await this.pool.query('SELECT status FROM rooms WHERE room_id = ?', [this.roomId]);
+		return rows[0]?.status ?? 'active';
+	}
+
 	/** Records the room's status (PLAN.md §9.5): 'active', or 'conflict' while an external change awaits a decision. */
 	async setStatus(status: 'active' | 'conflict'): Promise<void> {
 		await this.pool.query('UPDATE rooms SET status = ? WHERE room_id = ?', [status, this.roomId]);
