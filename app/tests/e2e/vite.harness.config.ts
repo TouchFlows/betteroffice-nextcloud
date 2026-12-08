@@ -35,6 +35,20 @@ export default defineConfig({
 				path: sample('betteroffice-roboto-demo.docx'),
 				mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 			},
+			// Every run names the theme's body font (+mn-lt), and the theme's body
+			// font is Roboto, so the deck's families are only known through its theme.
+			{
+				fileId: 5,
+				path: sample('betteroffice-theme-fonts.pptx'),
+				mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+			},
+			// The showcase workbook with its body set in Lobster, a family the bundle
+			// does not ship, so the engine has a font it would otherwise fetch remotely.
+			{
+				fileId: 6,
+				path: sample('showcase-remote-font.xlsx'),
+				mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			},
 		]),
 		mockCollaborationApi(),
 	],

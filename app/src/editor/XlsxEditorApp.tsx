@@ -317,7 +317,9 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 			<SaveStatusLine status={status} />
 			<CollaborationStatusBar state={collaboration} participants={participants} />
 			<div className="betteroffice-format-editor__canvas">
-				<XlsxEditor
+				{/* The engine's default fetches Word families it does not bundle from fonts.bunny.net; PLAN.md 7.5 allows no runtime font CDN unless enabled. */}
+					<XlsxEditor
+						remoteFonts="off"
 					file={document.bytes}
 					readOnly={readOnly}
 					onSave={handleSave}

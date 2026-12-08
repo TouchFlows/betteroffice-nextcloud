@@ -10,6 +10,21 @@ import { test } from './fixtures';
 const GOOGLE_FONT_HOST = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const FONT_FILE = /\.(ttf|otf|woff2?)(\?|$)/;
 
+test('pptx: a run that names the theme font loads the face the theme gives it', async ({ page, room }) => {
+	const fontRequests: string[] = [];
+	page.on('request', (request) => {
+		if (FONT_FILE.test(request.url())) fontRequests.push(request.url());
+	});
+
+	await loadEditorPage(page, '/?fileId=5&fileName=betteroffice-theme-fonts.pptx&format=pptx', async () => {
+		await expect(page.getByRole('application', { name: 'Presentation slide editor' })).toBeVisible({ timeout: 15_000 });
+	});
+	await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
+	await page.waitForTimeout(5_000);
+
+	expect(fontRequests.some((url) => /Roboto/.test(url))).toBe(true);
+});
+
 test('pptx: the deck loads its bundled font files from the app origin and no Google font host', async ({ page, room }) => {
 	const fontRequests: string[] = [];
 	const googleFontRequests: string[] = [];

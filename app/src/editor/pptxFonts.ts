@@ -7,6 +7,29 @@ interface DeckFont {
 	italic: boolean;
 }
 
+interface FontScheme {
+	majorFont?: { latin?: string };
+	minorFont?: { latin?: string };
+}
+
+interface DeckInspection {
+	themes?: ReadonlyArray<{ theme?: { fontScheme?: FontScheme } }>;
+}
+
+/** A run names its theme's heading or body face this way (`a:latin/@typeface`). */
+const THEME_FACE: Record<string, keyof FontScheme> = { '+mj-lt': 'majorFont', '+mn-lt': 'minorFont' };
+
+/**
+ * The family a run draws in. The inspection reports `+mn-lt` and `+mj-lt` as
+ * written, so they are read from the deck's first theme; a reference the theme
+ * does not resolve is undefined and the run is left to the browser.
+ */
+function concreteFamily(family: string, fontScheme: FontScheme | undefined): string | undefined {
+	const slot = THEME_FACE[family];
+	if (slot === undefined) return family;
+	return fontScheme?.[slot]?.latin || undefined;
+}
+
 /** Every run's family in the inspection, so only the faces this deck uses are loaded. */
 function deckFonts(node: unknown, found: DeckFont[] = []): DeckFont[] {
 	if (Array.isArray(node)) {
@@ -29,17 +52,22 @@ function deckFonts(node: unknown, found: DeckFont[] = []): DeckFont[] {
  * than keeping it closed.
  */
 export async function pptxFontFaces(bytes: Uint8Array): Promise<PptxFontFace[]> {
-	let fonts: DeckFont[];
+	let inspection: DeckInspection;
 	try {
-		fonts = deckFonts(inspectPresentation(bytes));
+		inspection = inspectPresentation(bytes) as DeckInspection;
 	} catch (error) {
 		console.warn('[betteroffice] could not read the deck fonts, using browser fallbacks', error);
 		return [];
 	}
 
+	const fontScheme = inspection.themes?.[0]?.theme?.fontScheme;
 	const provider = createFontProvider();
 	const wanted = new Map<string, DeckFont>();
-	for (const font of fonts) wanted.set(`${font.family}|${font.bold}|${font.italic}`, font);
+	for (const font of deckFonts(inspection)) {
+		const family = concreteFamily(font.family, fontScheme);
+		if (family === undefined) continue;
+		wanted.set(`${family}|${font.bold}|${font.italic}`, { ...font, family });
+	}
 
 	const faces: PptxFontFace[] = [];
 	for (const font of wanted.values()) {
