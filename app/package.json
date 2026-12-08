@@ -17,7 +17,7 @@
     "@betteroffice/docx": "0.6.1",
     "@betteroffice/docx-react": "0.6.1",
     "@betteroffice/fonts": "0.4.2",
-    "@betteroffice/pptx": "0.5.1",
+    "@betteroffice/pptx": "0.6.1",
     "@betteroffice/pptx-react": "0.5.1",
     "@betteroffice/xlsx": "0.6.1",
     "@betteroffice/xlsx-react": "0.6.1",
