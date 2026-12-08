@@ -3,13 +3,14 @@ import { isAxiosError } from 'axios';
 import { getCurrentUser } from '@nextcloud/auth';
 import { translate as t } from '@nextcloud/l10n';
 import { PptxEditor, type PptxAsyncEditorApi } from '@betteroffice/pptx-react';
-import { initWasm } from '@betteroffice/pptx';
+import { initWasm, type PptxFontFace } from '@betteroffice/pptx';
 import { CollaborationProvider, type AsyncCollaborationReplica } from '@betteroffice/pptx/collaboration';
 import { loadDocument, saveDocument, type LoadedDocument } from './documentApi';
 import { SaveStatusLine, type SaveStatus } from './saveStatus';
 import type { FormatEditorProps } from './XlsxEditorApp';
 import { CollaborationStatusBar, type CollaborationState } from './collaboration/CollaborationStatus';
 import { generatePptxSeed } from './collaboration/pptxSeed';
+import { pptxFontFaces } from './pptxFonts';
 import {
 	relaySocketUrl,
 	requestCollaborationSession,
@@ -38,8 +39,9 @@ import { usePresenceRoster } from './collaboration/usePresenceRoster';
  * answers with the identity signed into the token (§8.6) -- the same source
  * the DOCX editor reads.
  *
- * `fonts` is mandatory on `PptxEditor` even without collaboration, and an
- * empty list is the documented default rather than an omission.
+ * `fonts` is mandatory on `PptxEditor` even without collaboration. It carries
+ * the bundled, self-hosted faces for the families this deck uses, loaded
+ * before the deck is shown (PLAN.md §7.5).
  */
 export interface PptxEditorAppProps extends FormatEditorProps {
 	/** Relay base URL from the server (`data-relay-url`); empty means collaboration is not configured. */
@@ -65,6 +67,7 @@ const PRESENCE_ROSTER_DEBOUNCE_MS = 1_000;
 
 export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onReady }: PptxEditorAppProps) {
 	const [document, setDocument] = useState<LoadedDocument>();
+	const [fonts, setFonts] = useState<PptxFontFace[]>([]);
 	const [loadError, setLoadError] = useState<string>();
 	const [status, setStatus] = useState<SaveStatus>('idle');
 	const [session, setSession] = useState<CollaborationSession>();
@@ -102,6 +105,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 					return;
 				}
 				etag.current = loaded.etag;
+				setFonts(await pptxFontFaces(loaded.bytes));
 				setDocument(loaded);
 			} catch {
 				if (!cancelled) {
@@ -285,7 +289,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 			<div className="betteroffice-format-editor__canvas">
 				<PptxEditor
 					file={document.bytes}
-					fonts={[]}
+					fonts={fonts}
 					readOnly={readOnly}
 					onSave={handleSave}
 					onReady={onReady}
