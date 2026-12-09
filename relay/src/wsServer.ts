@@ -4,6 +4,7 @@ import type { Pool } from 'mariadb';
 import type { RelayServerConfig } from './config.js';
 import { parseDiagnosticsControl, setBrowserDiagnostics } from './diagnostics.js';
 import { RoomRegistry } from './roomRegistry.js';
+import { TokenBucket } from './rateLimit.js';
 import type { Room, RoomParticipant } from './room.js';
 import { verifyCollaborationToken, TokenVerificationError } from './token.js';
 
@@ -127,6 +128,7 @@ export function attachCollaborationServer(
 		const pending: Array<{ data: Buffer; isBinary: boolean }> = [];
 		let room: Room | undefined;
 		let closed = false;
+		const frames = new TokenBucket(config.frameBurst, config.framesPerSecond);
 		openByUser.set(participant.userId, (openByUser.get(participant.userId) ?? 0) + 1);
 		let counted = true;
 		const release = (): void => {
@@ -160,6 +162,10 @@ export function attachCollaborationServer(
 		};
 
 		socket.on('message', (data: Buffer, isBinary: boolean) => {
+			if (!frames.take()) {
+				socket.close(1008, 'Too many frames');
+				return;
+			}
 			if (!room) {
 				pending.push({ data, isBinary });
 				return;

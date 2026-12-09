@@ -374,3 +374,25 @@ test('a room at its participant limit closes the next participant with 1013', as
 		{ maxParticipantsPerRoom: 1 },
 	);
 });
+
+test('a socket that sends past its frame burst is closed with 1008', async () => {
+	await withServer(
+		async (port) => {
+			const roomId = `room-${randomUUID()}`;
+			const socket = connectAs(port, roomId, 'alice');
+			const closed = waitForClose(socket);
+			await waitForOpen(socket);
+			// The room sends its state once the socket has joined, so the burst arrives
+			// after the frames are being processed, not while the room is still resolving.
+			await new Promise((resolve) => socket.once('message', resolve));
+			const encoder = encoding.createEncoder();
+			encoding.writeVarUint(encoder, 0);
+			syncProtocol.writeSyncStep1(encoder, new Y.Doc());
+			const frame = Buffer.from(encoding.toUint8Array(encoder));
+			for (let i = 0; i < 5; i++) socket.send(frame);
+			assert.equal((await closed).code, 1008);
+			socket.terminate();
+		},
+		{ frameBurst: 3, framesPerSecond: 1 },
+	);
+});

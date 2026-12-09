@@ -16,6 +16,8 @@ Environment variables, documented in [`relay/.env.example`](../relay/.env.exampl
 | `BETTEROFFICE_RELAY_ALLOWED_ORIGIN` | **yes** (server only) | — | Exact origin the Nextcloud app is served from; the relay rejects any other (§13) |
 | `BETTEROFFICE_RELAY_MAX_PARTICIPANTS` | no | `50` | Participants a room admits at once; the next one is closed with code 1013 |
 | `BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER` | no | `10` | Open connections one user may hold across all rooms; the next is refused with HTTP 429 |
+| `BETTEROFFICE_RELAY_FRAMES_PER_SECOND` | no | `100` | Frames a socket may send each second once its burst is spent; past that the socket is closed with 1008 |
+| `BETTEROFFICE_RELAY_FRAME_BURST` | no | `300` | Frames a socket may send at once |
 
 `npm run migrate` only needs the `DB_*` variables. `npm run dev`/`start` (the
 WebSocket server, `relay/src/server.ts`) additionally require the shared

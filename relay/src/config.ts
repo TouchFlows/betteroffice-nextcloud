@@ -15,6 +15,10 @@ export interface RelayConfig {
 	maxParticipantsPerRoom: number;
 	/** Open connections one user may hold across all rooms; the next upgrade is refused with 429. */
 	maxConnectionsPerUser: number;
+	/** Frames a socket may send each second once its burst is spent; past it the socket is closed with 1008. */
+	framesPerSecond: number;
+	/** Frames a socket may send at once before the per-second rate applies. */
+	frameBurst: number;
 }
 
 function positiveInteger(name: string, fallback: number): number {
@@ -49,6 +53,8 @@ export function loadConfig(): RelayConfig {
 		},
 		maxParticipantsPerRoom: positiveInteger('BETTEROFFICE_RELAY_MAX_PARTICIPANTS', 50),
 		maxConnectionsPerUser: positiveInteger('BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER', 10),
+		framesPerSecond: positiveInteger('BETTEROFFICE_RELAY_FRAMES_PER_SECOND', 100),
+		frameBurst: positiveInteger('BETTEROFFICE_RELAY_FRAME_BURST', 300),
 	};
 }
 
