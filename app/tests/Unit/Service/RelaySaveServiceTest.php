@@ -195,7 +195,10 @@ class RelaySaveServiceTest extends TestCase {
 	private function expectAudit(array $expected): void {
 		$this->events = $this->createMock(IEventDispatcher::class);
 		$this->events->expects(self::once())->method('dispatchTyped')->with(self::callback(
-			fn (Event $event): bool => $event instanceof CriticalActionPerformedEvent && $event->getParameters() === $expected,
+			fn (Event $event): bool => $event instanceof CriticalActionPerformedEvent
+				&& $event->getParameters() === $expected
+				&& substr_count($event->getLogMessage(), '%s') === count($expected)
+				&& str_contains(vsprintf($event->getLogMessage(), array_values($event->getParameters())), 'actor alice'),
 		));
 	}
 
@@ -205,7 +208,7 @@ class RelaySaveServiceTest extends TestCase {
 		$documents = $this->createStub(DocumentService::class);
 		$documents->method('save')->willReturn('etag-2');
 		$this->documents = $documents;
-		$this->expectAudit(['actor' => 'alice', 'fileId' => 1, 'roomId' => self::ROOM, 'previousEtag' => 'etag-saved', 'etag' => 'etag-2']);
+		$this->expectAudit(['fileId' => 1, 'actor' => 'alice', 'roomId' => self::ROOM, 'previousEtag' => 'etag-saved', 'etag' => 'etag-2']);
 
 		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
 	}
@@ -218,7 +221,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->sessions->method('advanceSaveFence')->willReturn(true);
 		$this->documents = $this->createStub(DocumentService::class);
 		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
-		$this->expectAudit(['actor' => 'alice', 'fileId' => 1, 'roomId' => self::ROOM, 'expectedEtag' => 'etag-saved', 'externalEtag' => 'etag-external']);
+		$this->expectAudit(['fileId' => 1, 'actor' => 'alice', 'roomId' => self::ROOM, 'expectedEtag' => 'etag-saved', 'externalEtag' => 'etag-external']);
 
 		$this->expectException(StaleEtagException::class);
 		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');

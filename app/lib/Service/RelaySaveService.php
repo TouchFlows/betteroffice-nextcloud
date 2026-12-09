@@ -73,21 +73,24 @@ class RelaySaveService {
 			// The file changed outside the room: keep the collaborative state as a copy, never overwrite (PLAN.md §9.5).
 			$externalEtag = $this->fileAccess->getWritableFile($userId, $fileId)->getEtag();
 			$this->conflicts->record($session, $file, $content, $previousEtag, $externalEtag);
-			$this->audit('BetterOffice kept a room copy because the file changed outside the room', [
-				'actor' => $userId, 'fileId' => $fileId, 'roomId' => (string)$leaseClaims['roomId'],
+			$this->audit('BetterOffice kept a room copy of file %s because it changed outside the room: actor %s, room %s, expected ETag %s, file ETag %s', [
+				'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
 				'expectedEtag' => $previousEtag, 'externalEtag' => $externalEtag,
 			]);
 			throw $error;
 		}
-		$this->audit('BetterOffice saved a document from a collaboration room', [
-			'actor' => $userId, 'fileId' => $fileId, 'roomId' => (string)$leaseClaims['roomId'],
+		$this->audit('BetterOffice saved file %s: actor %s, room %s, ETag %s to %s', [
+			'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
 			'previousEtag' => $previousEtag, 'etag' => $etag,
 		]);
 
 		return $etag;
 	}
 
-	/** @param array<string, string|int> $parameters ids and ETags only -- document content never enters the audit log */
+	/**
+	 * admin_audit fills the message's %s placeholders with these values in key order, so the message and the keys must agree.
+	 * @param array<string, string|int> $parameters ids and ETags only -- document content never enters the audit log
+	 */
 	private function audit(string $message, array $parameters): void {
 		$this->events->dispatchTyped(new CriticalActionPerformedEvent($message, $parameters));
 	}
