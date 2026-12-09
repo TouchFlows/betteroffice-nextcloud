@@ -2,6 +2,7 @@ import mariadb from 'mariadb';
 import { createHealthServer } from './app.js';
 import { loadSaveConfig, loadServerConfig } from './config.js';
 import { attachAutosave } from './autosave.js';
+import { handleReadyRequest } from './ready.js';
 import { handlePresenceRequest } from './presence.js';
 import { RoomRegistry } from './roomRegistry.js';
 import { attachCollaborationServer } from './wsServer.js';
@@ -28,8 +29,9 @@ const registry = new RoomRegistry(
 			}
 		: undefined,
 );
+const ready = handleReadyRequest(pool);
 const server = createHealthServer((request, response) =>
-	handlePresenceRequest(registry, config, request, response),
+	ready(request, response) || handlePresenceRequest(registry, config, request, response),
 );
 const wss = attachCollaborationServer(server, config, pool, registry);
 
