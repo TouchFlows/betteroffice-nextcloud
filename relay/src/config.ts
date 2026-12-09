@@ -11,6 +11,16 @@ export interface RelayConfig {
 		user: string;
 		password: string;
 	};
+	/** Participants a room admits at once; the next one is closed with 1013 (PLAN.md §13). */
+	maxParticipantsPerRoom: number;
+	/** Open connections one user may hold across all rooms; the next upgrade is refused with 429. */
+	maxConnectionsPerUser: number;
+}
+
+function positiveInteger(name: string, fallback: number): number {
+	const value = Number(process.env[name] ?? fallback);
+	if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number`);
+	return value;
 }
 
 /** Only the WebSocket server needs these -- `migrate.ts` must not require them just to run a migration. */
@@ -37,6 +47,8 @@ export function loadConfig(): RelayConfig {
 			user: required('BETTEROFFICE_RELAY_DB_USER'),
 			password: required('BETTEROFFICE_RELAY_DB_PASSWORD'),
 		},
+		maxParticipantsPerRoom: positiveInteger('BETTEROFFICE_RELAY_MAX_PARTICIPANTS', 50),
+		maxConnectionsPerUser: positiveInteger('BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER', 10),
 	};
 }
 
