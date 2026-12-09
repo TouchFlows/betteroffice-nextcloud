@@ -15,7 +15,10 @@ use OCA\BetterOffice\Service\RelaySaveService;
 use OCA\BetterOffice\Service\RoomService;
 use OCA\BetterOffice\Service\StaleEtagException;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use PHPUnit\Framework\TestCase;
 
 class RelaySaveServiceTest extends TestCase {
@@ -27,6 +30,7 @@ class RelaySaveServiceTest extends TestCase {
 	private SessionMapper $sessions;
 	private RoomService $rooms;
 	private ConflictService $conflicts;
+	private IEventDispatcher $events;
 
 	protected function setUp(): void {
 		$this->documents = $this->createStub(DocumentService::class);
@@ -34,6 +38,7 @@ class RelaySaveServiceTest extends TestCase {
 		$this->sessions = $this->createStub(SessionMapper::class);
 		$this->rooms = $this->createStub(RoomService::class);
 		$this->conflicts = $this->createStub(ConflictService::class);
+		$this->events = $this->createStub(IEventDispatcher::class);
 		$this->rooms->method('instanceId')->willReturn('instance-1');
 		$this->rooms->method('computeRoomId')->willReturn(self::ROOM);
 		$this->sessions->method('findByIdentity')->willReturn($this->session());
@@ -43,7 +48,7 @@ class RelaySaveServiceTest extends TestCase {
 	}
 
 	private function service(): RelaySaveService {
-		return new RelaySaveService($this->documents, $this->fileAccess, $this->sessions, $this->rooms, $this->conflicts);
+		return new RelaySaveService($this->documents, $this->fileAccess, $this->sessions, $this->rooms, $this->conflicts, $this->events);
 	}
 
 	/** @return array<string, mixed> */
@@ -184,5 +189,47 @@ class RelaySaveServiceTest extends TestCase {
 
 		$this->expectException(StaleEtagException::class);
 		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
+	}
+
+	/** @param array<string, string|int> $expected */
+	private function expectAudit(array $expected): void {
+		$this->events = $this->createMock(IEventDispatcher::class);
+		$this->events->expects(self::once())->method('dispatchTyped')->with(self::callback(
+			fn (Event $event): bool => $event instanceof CriticalActionPerformedEvent && $event->getParameters() === $expected,
+		));
+	}
+
+	public function testASaveIsAuditedWithItsActorFileAndBothEtags(): void {
+		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::DOCX));
+		$this->sessions->method('advanceSaveFence')->willReturn(true);
+		$documents = $this->createStub(DocumentService::class);
+		$documents->method('save')->willReturn('etag-2');
+		$this->documents = $documents;
+		$this->expectAudit(['actor' => 'alice', 'fileId' => 1, 'roomId' => self::ROOM, 'previousEtag' => 'etag-saved', 'etag' => 'etag-2']);
+
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
+	}
+
+	public function testAConflictIsAuditedWithItsActorAndBothEtags(): void {
+		$file = $this->createStub(File::class);
+		$file->method('getMimeType')->willReturn(self::DOCX);
+		$file->method('getEtag')->willReturn('etag-external');
+		$this->fileAccess->method('getWritableFile')->willReturn($file);
+		$this->sessions->method('advanceSaveFence')->willReturn(true);
+		$this->documents = $this->createStub(DocumentService::class);
+		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
+		$this->expectAudit(['actor' => 'alice', 'fileId' => 1, 'roomId' => self::ROOM, 'expectedEtag' => 'etag-saved', 'externalEtag' => 'etag-external']);
+
+		$this->expectException(StaleEtagException::class);
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
+	}
+
+	public function testARefusedSaveLeavesNoAuditEntry(): void {
+		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::DOCX));
+		$this->sessions->method('advanceSaveFence')->willReturn(false);
+		$this->events = $this->createMock(IEventDispatcher::class);
+		$this->events->expects(self::never())->method('dispatchTyped');
+
+		$this->assertRefused('stale-lease', fn () => $this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content'));
 	}
 }

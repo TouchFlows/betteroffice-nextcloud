@@ -7,6 +7,8 @@ namespace OCA\BetterOffice\Service;
 use OCA\BetterOffice\Db\Session;
 use OCA\BetterOffice\Db\SessionMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 
 /**
  * The app side of the relay's save (PLAN.md §9.2-9.3). The relay reads the
@@ -28,6 +30,7 @@ class RelaySaveService {
 		private SessionMapper $sessions,
 		private RoomService $rooms,
 		private ConflictService $conflicts,
+		private IEventDispatcher $events,
 	) {
 	}
 
@@ -63,15 +66,30 @@ class RelaySaveService {
 			throw new RelayRequestException('stale-lease');
 		}
 
+		$previousEtag = $session->getSavedEtag();
 		try {
-			return $this->documents->save($userId, $fileId, $content, $session->getSavedEtag());
+			$etag = $this->documents->save($userId, $fileId, $content, $previousEtag);
 		} catch (StaleEtagException $error) {
 			// The file changed outside the room: keep the collaborative state as a copy, never overwrite (PLAN.md §9.5).
-			$expectedEtag = $session->getSavedEtag();
 			$externalEtag = $this->fileAccess->getWritableFile($userId, $fileId)->getEtag();
-			$this->conflicts->record($session, $file, $content, $expectedEtag, $externalEtag);
+			$this->conflicts->record($session, $file, $content, $previousEtag, $externalEtag);
+			$this->audit('BetterOffice kept a room copy because the file changed outside the room', [
+				'actor' => $userId, 'fileId' => $fileId, 'roomId' => (string)$leaseClaims['roomId'],
+				'expectedEtag' => $previousEtag, 'externalEtag' => $externalEtag,
+			]);
 			throw $error;
 		}
+		$this->audit('BetterOffice saved a document from a collaboration room', [
+			'actor' => $userId, 'fileId' => $fileId, 'roomId' => (string)$leaseClaims['roomId'],
+			'previousEtag' => $previousEtag, 'etag' => $etag,
+		]);
+
+		return $etag;
+	}
+
+	/** @param array<string, string|int> $parameters ids and ETags only -- document content never enters the audit log */
+	private function audit(string $message, array $parameters): void {
+		$this->events->dispatchTyped(new CriticalActionPerformedEvent($message, $parameters));
 	}
 
 	/** @param array<string, mixed> $claims */
