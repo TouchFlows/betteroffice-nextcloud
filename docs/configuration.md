@@ -14,6 +14,8 @@ Environment variables, documented in [`relay/.env.example`](../relay/.env.exampl
 | `BETTEROFFICE_RELAY_DB_PASSWORD` | **yes** | — | |
 | `BETTEROFFICE_RELAY_SHARED_SECRET` | **yes** (server only) | — | Verifies collaboration tokens the Nextcloud app issues (§8.5); copy the value shown on the app's admin settings page |
 | `BETTEROFFICE_RELAY_ALLOWED_ORIGIN` | **yes** (server only) | — | Exact origin the Nextcloud app is served from; the relay rejects any other (§13) |
+| `BETTEROFFICE_RELAY_MAX_PARTICIPANTS` | no | `50` | Participants a room admits at once; the next one is closed with code 1013 |
+| `BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER` | no | `10` | Open connections one user may hold across all rooms; the next is refused with HTTP 429 |
 
 `npm run migrate` only needs the `DB_*` variables. `npm run dev`/`start` (the
 WebSocket server, `relay/src/server.ts`) additionally require the shared

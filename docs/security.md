@@ -18,9 +18,9 @@ at the repo root for how to report a vulnerability.
   exists yet — the Phase 0 relay trusts any client that can reach it.
 - Read-only enforcement at the relay, not just the editor UI (§8.5: "The
   relay must enforce permissions server-side").
-- Rate limits, max message size (16 MiB, confirmed against the reference
-  relay's own constant — `poc/RECONNAISSANCE.md` §4), max connections per
-  user, max participants per room.
+- Rate limits. Max message size (16 MiB) is enforced on every frame, and the
+  per-user connection and per-room participant caps are enforced at connect
+  (`BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER`, `..._MAX_PARTICIPANTS`).
 - Protection against replayed expired tokens and room-ID enumeration.
 - Audit logging for saves and conflicts, via `spatie`-style causer tracking
   on the app side (see the global PHP/Laravel house rules this monorepo

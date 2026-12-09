@@ -39,9 +39,9 @@ function token(claims: Partial<CollaborationTokenClaims> & Pick<CollaborationTok
 	return `${header}.${payload}.${signature}`;
 }
 
-async function withServer(run: (port: number) => Promise<void>): Promise<void> {
+async function withServer(run: (port: number) => Promise<void>, overrides: Partial<RelayServerConfig> = {}): Promise<void> {
 	const server: Server = createServer();
-	attachCollaborationServer(server, config, pool);
+	attachCollaborationServer(server, { ...config, ...overrides }, pool);
 	await new Promise<void>((resolve) => server.listen(0, resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('expected a TCP address');
@@ -329,4 +329,48 @@ test('a text frame is rejected -- binary only', async () => {
 
 test.after(async () => {
 	await pool.end();
+});
+
+function connectAs(port: number, roomId: string, sub: string): WebSocket {
+	return new WebSocket(`ws://127.0.0.1:${port}/room/${roomId}?token=${token({ roomId, role: 'write', sub })}`, {
+		origin: ALLOWED_ORIGIN,
+	});
+}
+
+test('a user over the connection limit is refused with 429, and another user is still admitted', async () => {
+	await withServer(
+		async (port) => {
+			const roomId = `room-${randomUUID()}`;
+			const first = connectAs(port, roomId, 'alice');
+			await waitForOpen(first);
+			const second = connectAs(port, roomId, 'alice');
+			await assert.rejects(waitForOpen(second), /429/);
+			const other = connectAs(port, roomId, 'bob');
+			await waitForOpen(other);
+			first.terminate();
+			other.terminate();
+			second.terminate();
+		},
+		{ maxConnectionsPerUser: 1 },
+	);
+});
+
+test('a room at its participant limit closes the next participant with 1013', async () => {
+	await withServer(
+		async (port) => {
+			const roomId = `room-${randomUUID()}`;
+			const alice = connectAs(port, roomId, 'alice');
+			await waitForOpen(alice);
+			// The room sends its sync state once the participant has joined, so
+			// this makes sure alice is counted before bob connects.
+			await new Promise((resolve) => alice.once('message', resolve));
+			const bob = connectAs(port, roomId, 'bob');
+			const bobClosed = waitForClose(bob);
+			await waitForOpen(bob).catch(() => undefined);
+			assert.equal((await bobClosed).code, 1013);
+			alice.terminate();
+			bob.terminate();
+		},
+		{ maxParticipantsPerRoom: 1 },
+	);
 });

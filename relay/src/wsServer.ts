@@ -31,6 +31,8 @@ export function attachCollaborationServer(
 	registry: RoomRegistry = new RoomRegistry(pool),
 ): WebSocketServer {
 	const wss = new WebSocketServer({ noServer: true });
+	/** Open connections per user across all rooms, for the per-user limit. */
+	const openByUser = new Map<string, number>();
 
 	httpServer.on('upgrade', (request, socket, head) => {
 		if (request.headers.origin !== config.allowedOrigin) {
@@ -72,6 +74,12 @@ export function attachCollaborationServer(
 		} catch (error) {
 			const reason = error instanceof TokenVerificationError ? error.reason : 'malformed';
 			console.warn(`[relay] room ${roomId}: rejected connection (token ${reason})`);
+			socket.destroy();
+			return;
+		}
+
+		if ((openByUser.get(participant.userId) ?? 0) >= config.maxConnectionsPerUser) {
+			socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
 			socket.destroy();
 			return;
 		}
@@ -119,6 +127,15 @@ export function attachCollaborationServer(
 		const pending: Array<{ data: Buffer; isBinary: boolean }> = [];
 		let room: Room | undefined;
 		let closed = false;
+		openByUser.set(participant.userId, (openByUser.get(participant.userId) ?? 0) + 1);
+		let counted = true;
+		const release = (): void => {
+			if (!counted) return;
+			counted = false;
+			const remaining = (openByUser.get(participant.userId) ?? 1) - 1;
+			if (remaining > 0) openByUser.set(participant.userId, remaining);
+			else openByUser.delete(participant.userId);
+		};
 
 		const processOne = (data: Buffer, isBinary: boolean): void => {
 			if (!isBinary) {
@@ -152,6 +169,7 @@ export function attachCollaborationServer(
 
 		const leave = (): void => {
 			closed = true;
+			release();
 			if (!room) return; // never finished joining -- nothing to leave
 			room.leave(socket);
 			if (room.isEmpty || room.isFailed) {
@@ -182,6 +200,10 @@ export function attachCollaborationServer(
 					registry.evict(roomId);
 					resolved.destroy();
 				}
+				return;
+			}
+			if (resolved.connectedParticipants.length >= config.maxParticipantsPerRoom) {
+				socket.close(1013, 'Room is full');
 				return;
 			}
 			resolved.join(socket, participant);
