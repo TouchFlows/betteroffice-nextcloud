@@ -17,9 +17,35 @@ const FORMAT_PART: Record<OfficeFormat, string> = {
 /** The PPTX engine cannot fetch its WASM under Node, so the bytes come from the installed package. */
 const PPTX_WASM = fileURLToPath(new URL('../node_modules/@betteroffice/pptx/dist/generated/pptx_wasm_bg.wasm', import.meta.url));
 
+const END_OF_CENTRAL_DIRECTORY = 0x06054b50;
+const CENTRAL_DIRECTORY_ENTRY = 0x02014b50;
+
+/**
+ * The entry names in a zip's central directory. Read from the directory, not
+ * searched for in the bytes, so a name inside an embedded file or the comment
+ * does not count. Not a zip gives no names.
+ */
+function entryNames(zip: Uint8Array): Set<string> {
+	const bytes = Buffer.from(zip.buffer, zip.byteOffset, zip.byteLength);
+	const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+	if (end < 0 || end + 22 > bytes.length || bytes.readUInt32LE(end) !== END_OF_CENTRAL_DIRECTORY) return new Set();
+	const count = bytes.readUInt16LE(end + 10);
+	let offset = bytes.readUInt32LE(end + 16);
+	const names = new Set<string>();
+	for (let i = 0; i < count; i++) {
+		if (bytes.readUInt32LE(offset) !== CENTRAL_DIRECTORY_ENTRY) throw new Error('corrupt zip central directory');
+		const nameLength = bytes.readUInt16LE(offset + 28);
+		const extraLength = bytes.readUInt16LE(offset + 30);
+		const commentLength = bytes.readUInt16LE(offset + 32);
+		names.add(bytes.toString('utf8', offset + 46, offset + 46 + nameLength));
+		offset += 46 + nameLength + extraLength + commentLength;
+	}
+	return names;
+}
+
 export function formatOf(original: Uint8Array): OfficeFormat {
-	const names = Buffer.from(original).toString('latin1');
-	const format = (Object.keys(FORMAT_PART) as OfficeFormat[]).find((candidate) => names.includes(FORMAT_PART[candidate]));
+	const names = entryNames(original);
+	const format = (Object.keys(FORMAT_PART) as OfficeFormat[]).find((candidate) => names.has(FORMAT_PART[candidate]));
 	if (!format) throw new Error('not a DOCX, XLSX or PPTX package');
 	return format;
 }

@@ -48,6 +48,15 @@ test('a package is recognised by the part every format carries', () => {
 	assert.throws(() => formatOf(Buffer.from('not an office file')), /not a DOCX, XLSX or PPTX package/);
 });
 
+test('a package is named by its own entries, not by bytes elsewhere in the file', () => {
+	// A DOCX part name in the zip comment, after the central directory: a raw
+	// substring search would take this PPTX for a DOCX, since DOCX is checked first.
+	const commented = Buffer.concat([PPTX, Buffer.from('word/document.xml')]);
+	const endRecord = commented.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+	commented.writeUInt16LE('word/document.xml'.length, endRecord + 20);
+	assert.equal(formatOf(commented), 'pptx');
+});
+
 test('a room serialized to DOCX carries its edits and keeps the original text', async () => {
 	const doc = await seededDoc();
 	await insertAtStart(doc, 'EDIT-SER ');
