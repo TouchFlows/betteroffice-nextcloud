@@ -23,11 +23,11 @@ at the repo root for how to report a vulnerability.
   message size is capped at 16 MiB, and the per-user connection and per-room
   participant caps are enforced at connect.
 - Protection against replayed expired tokens and room-ID enumeration.
-- Audit logging for saves and conflicts, via `spatie`-style causer tracking
-  on the app side (see the global PHP/Laravel house rules this monorepo
-  otherwise doesn't use, since this is a Nextcloud app, not Laravel — audit
-  entries here are plain Nextcloud activity/log entries with an explicit
-  actor, not an omitted one).
+- Audit logging for saves and conflicts is implemented
+  (`RelaySaveService::audit()`): each save and each kept conflict copy is
+  dispatched as a Nextcloud `CriticalActionPerformedEvent` naming the acting
+  user, file, room and ETags. Entries reach a file only when Nextcloud's admin
+  audit log is enabled.
 - Dependency vulnerability monitoring (Dependabot is configured — see
   `.github/dependabot.yml` — but review its findings, don't assume a green
   Dependabot means nothing to fix).
