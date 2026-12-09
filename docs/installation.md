@@ -14,6 +14,9 @@ publication) are reached.
   Nginx/HAProxy configuration in front of both (§14.1).
 - First-run checks: the relay's `/health` endpoint, a smoke-test document
   open in each format.
+- Monitoring: `/ready` answers 200 when the relay can reach its database and
+  503 when it cannot or does not answer within 2 seconds. `/health` only says
+  the process is up, so point external monitoring at `/ready`.
 
 ## What exists today
 
