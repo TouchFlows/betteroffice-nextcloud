@@ -65,6 +65,8 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 	);
 	const saved = new Map<string, StoredDocument>();
 	const forcedConflicts = new Set<string>();
+	// Saves that fail on purpose: the relay writes the document itself, so a browser-side route cannot reach them.
+	const failedSaves = new Map<string, { status: number } | { abort: true }>();
 	// Writes turned away for lack of permission, per room and file: a spec
 	// asserts on this so "the file did not change" cannot also be explained
 	// by a save that never reached the API.
@@ -109,6 +111,17 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 			res.statusCode = 403;
 			res.setHeader('Content-Type', 'application/json');
 			res.end(JSON.stringify({ reason: 'wrong-room' }));
+			return;
+		}
+		const failure = failedSaves.get(key(room, fileId));
+		if (failure && 'abort' in failure) {
+			req.socket.destroy();
+			return;
+		}
+		if (failure) {
+			req.resume();
+			res.statusCode = failure.status;
+			res.end('unavailable');
 			return;
 		}
 		const chunks: Buffer[] = [];
@@ -214,6 +227,24 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 				return;
 			}
 			forcedConflicts.add(key(room, fileId));
+			res.statusCode = 204;
+			res.end();
+		});
+
+		// Test-only control channel: fails the relay's own writes for one file, as Nextcloud answering 503 or the
+		// connection dropping. `clear=1` puts them back.
+		server.middlewares.use('/__test__/fail-saves', (req, res) => {
+			const params = new URL(req.url ?? '', 'http://localhost').searchParams;
+			const room = params.get('room')?.trim() ?? '';
+			const fileId = Number(params.get('fileId') ?? '1');
+			if (room === '') {
+				res.statusCode = 400;
+				res.end();
+				return;
+			}
+			if (params.get('clear') === '1') failedSaves.delete(key(room, fileId));
+			else if (params.get('abort') === '1') failedSaves.set(key(room, fileId), { abort: true });
+			else failedSaves.set(key(room, fileId), { status: Number(params.get('status') ?? '503') });
 			res.statusCode = 204;
 			res.end();
 		});
