@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
 import { DEFAULT_E2E_ROOM_ID, roomCookieValue } from './e2eRoom';
 import { roleCookieValue } from './e2eRole';
+import { TEST_SHARED_SECRET } from './testRelay';
+import { roomSeeds } from './mockCollaborationApi';
 
 /** One fixture a test can open, addressed the way the editor addresses a file. */
 export interface MockDocumentSample {
@@ -33,6 +35,7 @@ function requestedRoom(request: IncomingMessage): string {
 }
 
 const DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice\/document\/(\d+)$/;
+const RELAY_DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice\/relay\/document\/(\d+)$/;
 
 /**
  * Stands in for DocumentController (app/lib/Controller/DocumentController.php)
@@ -71,11 +74,73 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 	const current = (room: string, fileId: number): StoredDocument | undefined =>
 		saved.get(key(room, fileId)) ?? fixtures.get(fileId);
 
+	// The relay's own calls into the app (`relay/src/saveGateway.ts`): a source
+	// read and a save under a lease. The relay names its room in the token, and
+	// that room is the one the editor connected to, so both use the same key.
+	const handleRelayRequest = (fileId: number, req: IncomingMessage, res: ServerResponse): void => {
+		const purpose = req.method === 'GET' ? 'source' : req.method === 'PUT' ? 'save' : null;
+		const claims = bearerClaims(req.headers.authorization);
+		if (purpose === null || !claims || claims.purpose !== purpose || claims.fid !== fileId || typeof claims.roomId !== 'string') {
+			req.resume();
+			res.statusCode = 401;
+			res.setHeader('Content-Type', 'application/json');
+			res.end(JSON.stringify({ reason: 'malformed' }));
+			return;
+		}
+		const room = claims.roomId;
+		const document = current(room, fileId);
+		if (document === undefined) {
+			req.resume();
+			res.statusCode = 404;
+			res.setHeader('Content-Type', 'application/json');
+			res.end(JSON.stringify({ reason: 'not-found' }));
+			return;
+		}
+		if (req.method === 'GET') {
+			res.statusCode = 200;
+			res.setHeader('Content-Type', document.mime);
+			res.setHeader('Etag', document.etag);
+			res.end(document.bytes);
+			return;
+		}
+		const lease = compactClaims(req.headers['x-betteroffice-lease']);
+		if (!lease || lease.roomId !== room) {
+			req.resume();
+			res.statusCode = 403;
+			res.setHeader('Content-Type', 'application/json');
+			res.end(JSON.stringify({ reason: 'wrong-room' }));
+			return;
+		}
+		const chunks: Buffer[] = [];
+		req.on('data', (chunk: Buffer) => chunks.push(chunk));
+		req.on('end', () => {
+			if (req.headers['if-match'] !== document.etag) {
+				res.statusCode = 409;
+				res.setHeader('Content-Type', 'application/json');
+				res.end(JSON.stringify({ reason: 'stale-etag' }));
+				return;
+			}
+			const bytes = Buffer.concat(chunks);
+			const etag = etagFor(bytes);
+			saved.set(key(room, fileId), { bytes, etag, mime: document.mime });
+			// As RelaySaveService does for xlsx: the next opener seeds from the saved bytes.
+			if (document.mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') roomSeeds.delete(room);
+			res.statusCode = 200;
+			res.setHeader('Content-Type', 'application/json');
+			res.end(JSON.stringify({ etag }));
+		});
+	};
+
 	// Shared by the dev server and the preview server, so the harness can be
 	// tested as a built bundle (see playwright.config.ts) with the same mocks.
 	const mount = (server: Pick<ViteDevServer, 'middlewares'>): void => {
 		server.middlewares.use((req, res, next) => {
 			const url = new URL(req.url ?? '', 'http://localhost');
+			const relayMatch = RELAY_DOCUMENT_PATH.exec(url.pathname);
+			if (relayMatch) {
+				handleRelayRequest(Number(relayMatch[1]), req, res);
+				return;
+			}
 			const match = DOCUMENT_PATH.exec(url.pathname);
 			if (!match) {
 				next();
@@ -195,4 +260,22 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 		configureServer: mount,
 		configurePreviewServer: mount,
 	};
+}
+
+/** The claims of a compact HS256 token signed with the e2e secret, or null when it is not one. */
+function compactClaims(token: string | undefined): Record<string, unknown> | null {
+	if (!token) return null;
+	const parts = token.split('.');
+	if (parts.length !== 3) return null;
+	const [header, payload, signature] = parts;
+	const expected = createHmac('sha256', TEST_SHARED_SECRET).update(`${header}.${payload}`).digest();
+	const actual = Buffer.from(signature, 'base64url');
+	if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+	const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>;
+	if (typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+	return claims;
+}
+
+function bearerClaims(authorization: string | undefined): Record<string, unknown> | null {
+	return authorization?.startsWith('Bearer ') ? compactClaims(authorization.slice('Bearer '.length)) : null;
 }

@@ -79,6 +79,11 @@ class RelaySaveService {
 			]);
 			throw $error;
 		}
+		// An xlsx seed is the room's base for the bytes it was made from, and the engine refuses a file whose base
+		// differs from them. docx has no such check, and a fresh docx seed would duplicate the room's text.
+		if (FileAccessService::formatForMimeType($file->getMimeType()) === 'xlsx') {
+			$this->sessions->clearSeed($session->getId());
+		}
 		$this->audit('BetterOffice saved file %s: actor %s, room %s, ETag %s to %s', [
 			'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
 			'previousEtag' => $previousEtag, 'etag' => $etag,

@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type BrowserContext } from '@playwright/test';
 import { E2E_ORIGIN } from './e2eRoom';
 import { newContext, test } from './fixtures';
 import { appendToTitle, openXlsxEditor, workbookHasText, writeRefusal } from './xlsxDriver';
@@ -307,12 +307,75 @@ test.describe('xlsx: two browsers through the real relay', () => {
 			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
 
 			const after = await stateFor();
-			expect(after.refused, 'the save never reached the document endpoint').toBeGreaterThan(0);
+			// The relay refuses a read token at its own save endpoint, so the save
+			// never reaches the document endpoint: the refusal count does not move.
+			expect(after.refused, 'the save reached the document endpoint').toBe(before.refused);
 			expect(after.saved).toBe(false);
 			expect(after.etag).toBe(before.etag);
 			expect(after.bytes).toBe(before.bytes);
 		} finally {
 			await viewerContext.close();
+		}
+	});
+	/**
+	 * A save through the relay writes new bytes, so the next open starts from a
+	 * file the room's stored state was never built from. The reopened editor
+	 * must still open it and show what was saved, not refuse with "Couldn't
+	 * open this workbook" because the base fingerprint no longer matches.
+	 */
+	test('a workbook saved through the relay reopens with its edits', async ({ browser, room }) => {
+		test.setTimeout(240_000);
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice/document/2`;
+		const etagOf = async (context: BrowserContext): Promise<string | null> =>
+			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
+
+		const first = await newContext(browser, room);
+		let savedEtag: string | null = null;
+		try {
+			const alice = await first.newPage();
+			await openXlsxEditor(alice);
+			savedEtag = await etagOf(first);
+			await appendToTitle(alice, '[saved-once]');
+			await expect.poll(() => etagOf(first), { timeout: 60_000 }).not.toBe(savedEtag);
+		} finally {
+			await first.close();
+		}
+
+		const second = await newContext(browser, room);
+		try {
+			const bob = await second.newPage();
+			await openXlsxEditor(bob);
+			await expect.poll(() => workbookHasText(bob, '[saved-once]'), { timeout: 30_000 }).toBe(true);
+			await expect(bob.getByText("Couldn't open this workbook")).toHaveCount(0);
+		} finally {
+			await second.close();
+		}
+	});
+
+	/**
+	 * The relay autosaves the workbook, which moves the file's ETag on. A manual
+	 * Save from the same editor must go through the relay too; sending its own
+	 * bytes with the ETag it opened with would be refused as a conflict.
+	 */
+	test('a manual save after the relay has autosaved succeeds', async ({ browser, room }) => {
+		test.setTimeout(240_000);
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice/document/2`;
+		const etagOf = async (context: BrowserContext): Promise<string | null> =>
+			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
+
+		const context = await newContext(browser, room);
+		try {
+			const page = await context.newPage();
+			await openXlsxEditor(page);
+			const opened = await etagOf(context);
+			await appendToTitle(page, '[manual-after-autosave]');
+			await expect.poll(() => etagOf(context), { timeout: 60_000 }).not.toBe(opened);
+
+			await page.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(page.locator('.betteroffice-save-status--saved')).toBeVisible({ timeout: 30_000 });
+			await expect(page.locator('.betteroffice-save-status--conflict')).toHaveCount(0);
+		} finally {
+			await context.close();
 		}
 	});
 });

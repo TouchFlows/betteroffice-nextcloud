@@ -55,6 +55,18 @@ class SessionMapper extends QBMapper {
 	}
 
 	/**
+	 * Clears the seed so the next opener seeds from the file as it now stands.
+	 * Targeted, not a whole-row update: the save fence lives on the same row.
+	 */
+	public function clearSeed(int $id): void {
+		$query = $this->db->getQueryBuilder();
+		$query->update($this->getTableName())
+			->set('seed', $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($query->expr()->eq('id', $query->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		$query->executeStatement();
+	}
+
+	/**
 	 * Records `fence` as the newest save-lease token accepted for this room,
 	 * only if it is not older than the one already recorded (PLAN.md §9.2).
 	 * Returns false for a fence older than the recorded one, so a previous

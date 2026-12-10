@@ -129,6 +129,10 @@ test.describe('docx: read-only participant', () => {
 		try {
 			await openEditor(writer);
 			await appendText(writer, ' [for-viewer]');
+			// The writer's own edit is saved through the relay, as autosave should. Wait for that write to land,
+			// so the viewer is measured against the file as it stands, not against a save still in flight.
+			await expect.poll(async () => (await request.get(`/__test__/document-state?room=${room}&fileId=1`)).json().then((state: { saved: boolean }) => state.saved), { timeout: 60_000 }).toBe(true);
+			const settled = (await (await request.get(`/__test__/document-state?room=${room}&fileId=1`)).json()) as { etag: string };
 
 			await openEditor(viewer, { readOnly: true });
 			await waitForEditor(viewer);
@@ -146,13 +150,14 @@ test.describe('docx: read-only participant', () => {
 			await viewer.waitForTimeout(1_500);
 			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
 
-			// And the file itself is untouched: `saved` is the mock's record of
-			// a PUT, so this fails if a save reached the API at all.
+			// The viewer adds no write: the file is still the one the writer's
+			// save produced. `refused` counts the document endpoint's refusals, so
+			// zero is what shows the page never attempted a save of its own.
 			const state = (await (await request.get(`/__test__/document-state?room=${room}&fileId=1`)).json()) as {
-				saved: boolean;
+				etag: string;
 				refused: number;
 			};
-			expect(state.saved).toBe(false);
+			expect(state.etag).toBe(settled.etag);
 			// `saved` on its own can no longer tell the two outcomes apart: the
 			// mock refuses a `read` session's PUT with the server's own 403, so a
 			// viewer that started saving would leave the file untouched too.
@@ -210,8 +215,11 @@ test.describe('docx: read-only participant', () => {
 			await expect(viewer.locator('.betteroffice-save-status--error')).toBeVisible({ timeout: 20_000 });
 			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
 
+			// The save is refused by the relay's own endpoint (a read token has no
+			// writer role), so it never reaches the document endpoint: the refusal
+			// count stays where it was, and the file is untouched.
 			const after = await stateFor();
-			expect(after.refused, 'the save never reached the document endpoint').toBeGreaterThan(0);
+			expect(after.refused, 'the save reached the document endpoint').toBe(before.refused);
 			expect(after.saved).toBe(false);
 			expect(after.etag).toBe(before.etag);
 			expect(after.bytes).toBe(before.bytes);

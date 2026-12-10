@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 class RelaySaveServiceTest extends TestCase {
 	private const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+	private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 	private const ROOM = 'room-for-file-1';
 
 	private DocumentService $documents;
@@ -110,6 +111,43 @@ class RelaySaveServiceTest extends TestCase {
 
 	public function testReadSourceRefusesASaveToken(): void {
 		$this->assertRefused('wrong-purpose', fn () => $this->service()->readSource(1, $this->requestClaims('save')));
+	}
+
+	public function testASaveClearsTheXlsxSeedSoTheNextOpenerReseedsFromTheSavedFile(): void {
+		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::XLSX));
+		$sessions = $this->createMock(SessionMapper::class);
+		$sessions->method('findByIdentity')->willReturn($this->session());
+		$sessions->method('advanceSaveFence')->willReturn(true);
+		$sessions->expects(self::once())->method('clearSeed')->with(7);
+		$this->sessions = $sessions;
+		$this->documents->method('save')->willReturn('etag-2');
+
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
+	}
+
+	public function testADocxSaveKeepsItsSeedBecauseDocxHasNoBaseCheck(): void {
+		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::DOCX));
+		$sessions = $this->createMock(SessionMapper::class);
+		$sessions->method('findByIdentity')->willReturn($this->session());
+		$sessions->method('advanceSaveFence')->willReturn(true);
+		$sessions->expects(self::never())->method('clearSeed');
+		$this->sessions = $sessions;
+		$this->documents->method('save')->willReturn('etag-2');
+
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
+	}
+
+	public function testAConflictKeepsTheSeedBecauseNothingWasWritten(): void {
+		$this->fileAccess->method('getWritableFile')->willReturn($this->fileOfType(self::DOCX));
+		$sessions = $this->createMock(SessionMapper::class);
+		$sessions->method('findByIdentity')->willReturn($this->session());
+		$sessions->method('advanceSaveFence')->willReturn(true);
+		$sessions->expects(self::never())->method('clearSeed');
+		$this->sessions = $sessions;
+		$this->documents->method('save')->willThrowException(new StaleEtagException('changed'));
+
+		$this->expectException(StaleEtagException::class);
+		$this->service()->save(1, $this->requestClaims(), $this->leaseClaims(2), 'content');
 	}
 
 	public function testSaveRecordsTheLeaseFenceAndWritesThroughTheDocumentService(): void {

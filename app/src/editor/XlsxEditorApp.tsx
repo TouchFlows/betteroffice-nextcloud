@@ -15,6 +15,7 @@ import {
 	resolveInitialUpdate,
 	type CollaborationSession,
 } from './collaboration/session';
+import { saveThroughRelay } from './collaboration/relaySave';
 import { WsCollaborationTransport } from './collaboration/transport';
 import { usePresenceRoster } from './collaboration/usePresenceRoster';
 
@@ -276,6 +277,12 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 		(bytes: Uint8Array) => {
 			void (async () => {
 				setStatus('saving');
+				// Collaborating, the relay is the only writer: Save asks it to write its room. Sending these bytes
+				// would carry an ETag the relay may already have moved past.
+				if (providerRef.current && relayUrl !== '') {
+					setStatus(await saveThroughRelay(relayUrl, fileId));
+					return;
+				}
 				try {
 					etag.current = await saveDocument(fileId, bytes, etag.current);
 					setStatus('saved');
@@ -285,7 +292,7 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 				}
 			})();
 		},
-		[fileId],
+		[fileId, relayUrl],
 	);
 
 	if (loadError !== undefined) {
