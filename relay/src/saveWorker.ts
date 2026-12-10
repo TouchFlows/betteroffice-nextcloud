@@ -105,6 +105,22 @@ const SERIALIZERS: Record<OfficeFormat, (doc: Y.Doc, original: Uint8Array) => Pr
 };
 
 /**
+ * The collaborative base an editor builds when it opens these exact bytes. The
+ * xlsx engine checks a room's base against the file it opens, so after a save
+ * the room needs this base again. Other formats have no such check: null.
+ */
+export async function collaborationBaseFor(bytes: Uint8Array): Promise<Uint8Array | null> {
+	if (formatOf(bytes) !== 'xlsx') return null;
+	await initXlsx();
+	const workbook = openWorkbook(bytes, { collaborative: true });
+	try {
+		return workbook.encodeStateAsUpdate();
+	} finally {
+		workbook.dispose();
+	}
+}
+
+/**
  * Serializes a room's document to the format of its original package (PLAN.md §9.2):
  * opens the original in a headless replica, applies the room's full CRDT state,
  * and writes the result. No browser or DOM is involved, so the relay can run it.

@@ -8,6 +8,14 @@ import { RoomStore } from '../src/store.js';
 import { SaveLeaseStore } from '../src/saveLease.js';
 import { LeaseRefusedError, StaleEtagError, saveLiveRoom, saveRoom, saveTargetFromClaims, type DocumentGateway, type OriginalDocument, type SaveTarget } from '../src/saveRun.js';
 import { SOURCE, insertAtStart, seededDoc } from './docxFixture.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as Y from 'yjs';
+import { initWasm as initXlsxWasm, openWorkbook } from '@betteroffice/xlsx';
+
+const SAMPLES = fileURLToPath(new URL('../../poc/sample-files/', import.meta.url));
+const XLSX = readFileSync(join(SAMPLES, 'showcase.xlsx'));
 
 /**
  * The save run against the real lease table, with the app replaced by a
@@ -164,3 +172,60 @@ test('a live room is saved for the file and writer its tokens name', async () =>
 	assert.equal(outcome, 'saved');
 	assert.deepEqual(gateway.targets, [{ roomId, fileId: 153, actingUser: 'alice' }]);
 });
+
+test('a workbook room saves again after its first save, serializing against the base it was built from', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	// The app now holds what the last save wrote, so each read returns that.
+	gateway.readOriginal = async (target: SaveTarget): Promise<OriginalDocument> => {
+		gateway.reads += 1;
+		gateway.targets.push(target);
+		return { bytes: gateway.writes.at(-1)?.bytes ?? XLSX, etag: gateway.etag };
+	};
+	await initXlsxWasm();
+	const handle = openWorkbook(XLSX, { collaborative: true });
+	const doc = new Y.Doc();
+	Y.applyUpdate(doc, handle.encodeStateAsUpdate());
+	handle.dispose();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, doc, lease, gateway, secret: SECRET, ttlSeconds: 60, base: new RoomStore(pool, roomId) };
+
+	assert.equal(await saveRoom(options), 'saved');
+	assert.equal(await saveRoom(options), 'saved');
+	assert.equal(gateway.writes.length, 2);
+});
+
+test('a restarted relay still saves a workbook room that was written to since it was built', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	gateway.readOriginal = async (target: SaveTarget): Promise<OriginalDocument> => {
+		gateway.reads += 1;
+		gateway.targets.push(target);
+		return { bytes: gateway.writes.at(-1)?.bytes ?? XLSX, etag: gateway.etag };
+	};
+	await initXlsxWasm();
+	const seed = (): Y.Doc => {
+		const handle = openWorkbook(XLSX, { collaborative: true });
+		const doc = new Y.Doc();
+		Y.applyUpdate(doc, handle.encodeStateAsUpdate());
+		handle.dispose();
+		return doc;
+	};
+	const options = (doc: Y.Doc, base: RoomStore) => ({ roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, doc, lease, gateway, secret: SECRET, ttlSeconds: 60, base });
+
+	assert.equal(await saveRoom(options(seed(), new RoomStore(pool, roomId))), 'saved');
+	// The relay restarts: its room is rebuilt from the same base, and the file is the one the save wrote.
+	assert.equal(await saveRoom(options(seed(), new RoomStore(pool, roomId))), 'saved');
+	assert.equal(gateway.writes.length, 2);
+});
+
+test('the recorded base is the first read, and a rebase replaces it', async () => {
+	const { roomId } = await newRoom();
+	const store = new RoomStore(pool, roomId);
+	const first = new Uint8Array([1, 2, 3]);
+
+	assert.deepEqual(await store.resolveBase(first), first);
+	assert.deepEqual(await store.resolveBase(new Uint8Array([9, 9])), first, 'a later read does not replace the recorded base');
+	await store.replaceBase(new Uint8Array([4, 5]));
+	assert.deepEqual(await store.resolveBase(new Uint8Array([9, 9])), new Uint8Array([4, 5]));
+});
+

@@ -11,15 +11,18 @@ import { RoomStore } from './store.js';
  */
 export class RoomRegistry {
 	private readonly rooms = new Map<string, Promise<Room>>();
-	private readonly disposers = new Map<string, () => void>();
+	private readonly disposers = new Map<string, () => void | Promise<void>>();
+	/** An evicted room's disposer still running (its final save and rebase); a rejoin waits for it. */
+	private readonly closing = new Map<string, Promise<void>>();
 
 	/** @param onCreate Runs once for each room created here; the disposer it returns runs when the room is evicted. */
 	constructor(
 		private readonly pool: Pool,
-		private readonly onCreate?: (room: Room) => () => void,
+		private readonly onCreate?: (room: Room) => () => void | Promise<void>,
 	) {}
 
 	async get(roomId: string): Promise<Room> {
+		await this.closing.get(roomId);
 		let roomPromise = this.rooms.get(roomId);
 		if (!roomPromise) {
 			roomPromise = Room.create(roomId, new RoomStore(this.pool, roomId)).then((room) => {
@@ -49,10 +52,24 @@ export class RoomRegistry {
 	}
 
 	/** Drops a room that failed or emptied out, so the next join rehydrates fresh. */
-	evict(roomId: string): void {
-		this.disposers.get(roomId)?.();
+	evict(roomId: string): Promise<void> {
+		const roomPromise = this.rooms.get(roomId);
+		const dispose = this.disposers.get(roomId);
 		this.disposers.delete(roomId);
 		this.rooms.delete(roomId);
+		if (!roomPromise) return Promise.resolve();
+		// The room's awareness timer keeps the process alive until destroy() stops it.
+		const done = roomPromise
+			.then(async (room) => {
+				await dispose?.();
+				room.destroy();
+			})
+			.catch((error: unknown) => console.error(`[relay] room ${roomId}: closing failed`, error));
+		this.closing.set(roomId, done);
+		void done.then(() => {
+			if (this.closing.get(roomId) === done) this.closing.delete(roomId);
+		});
+		return done;
 	}
 
 	get size(): number {

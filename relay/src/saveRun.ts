@@ -72,6 +72,14 @@ export interface SaveRunOptions extends SaveTarget {
 	gateway: DocumentGateway;
 	secret: string;
 	ttlSeconds: number;
+	/** Runs once the file holds `bytes` and the fence is recorded; the room's stored base is rebuilt from them. */
+	onSaved?: (bytes: Uint8Array) => void;
+	/**
+	 * The file the room's state was built from. Serialization needs it, not the file as the last save left it:
+	 * the engine refuses a base that differs from the bytes it opens (xlsx). `resolveBase` returns the recorded
+	 * copy, or records `firstRead` when there is none yet.
+	 */
+	base?: { resolveBase(firstRead: Uint8Array): Promise<Uint8Array> };
 }
 
 /**
@@ -89,7 +97,8 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 	try {
 		const original = await gateway.readOriginal(target);
 		diagnostic(`room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
-		const bytes = await serializeRoom(doc, original.bytes);
+		const template = options.base ? await options.base.resolveBase(original.bytes) : original.bytes;
+		const bytes = await serializeRoom(doc, template);
 		diagnostic(`room ${roomId}: serialized bytes=${bytes.length}`);
 		const current = await lease.isCurrent(holder, fence);
 		diagnostic(`room ${roomId}: isCurrent=${current} fence=${fence}`);
@@ -116,6 +125,7 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 			throw new Error(`room ${roomId}: save under fence ${fence} reached the file but was not recorded`);
 		}
 		diagnostic(`room ${roomId}: recorded fence=${fence}`);
+		options.onSaved?.(bytes);
 		return 'saved';
 	} finally {
 		await lease.release(holder, fence);

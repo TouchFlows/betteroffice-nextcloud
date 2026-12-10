@@ -58,7 +58,7 @@ async function reset(): Promise<void> {
 	});
 	try {
 		await pool.query(
-			'SET FOREIGN_KEY_CHECKS=0; DROP TABLE IF EXISTS room_checkpoints, room_save_leases, room_updates, rooms, schema_migrations; SET FOREIGN_KEY_CHECKS=1;',
+			'SET FOREIGN_KEY_CHECKS=0; DROP TABLE IF EXISTS room_bases, room_checkpoints, room_save_leases, room_updates, rooms, schema_migrations; SET FOREIGN_KEY_CHECKS=1;',
 		);
 	} finally {
 		await pool.end();
@@ -69,7 +69,7 @@ test('up creates the relay schema and tracks it in schema_migrations', async () 
 	await reset();
 	await runMigrate();
 	const tables = await tableNames();
-	assert.deepEqual(tables, ['room_checkpoints', 'room_save_leases', 'room_updates', 'rooms', 'schema_migrations']);
+	assert.deepEqual(tables, ['room_bases', 'room_checkpoints', 'room_save_leases', 'room_updates', 'rooms', 'schema_migrations']);
 });
 
 test('up is idempotent -- re-running it applies nothing new', async () => {
@@ -78,18 +78,20 @@ test('up is idempotent -- re-running it applies nothing new', async () => {
 	// A second run must not error (checksum matches) and must leave the schema as-is.
 	await runMigrate();
 	const tables = await tableNames();
-	assert.deepEqual(tables, ['room_checkpoints', 'room_save_leases', 'room_updates', 'rooms', 'schema_migrations']);
+	assert.deepEqual(tables, ['room_bases', 'room_checkpoints', 'room_save_leases', 'room_updates', 'rooms', 'schema_migrations']);
 });
 
 test('down rolls back only the most recently applied migration', async () => {
 	await reset();
 	await runMigrate();
 	await runMigrate('down');
-	const tables = await tableNames();
-	// Only 0002 (save leases) is rolled back; the 0001 tables stay, and
+	// Only 0003 (room bases) comes off first; the save leases stay.
+	assert.deepEqual(await tableNames(), ['room_checkpoints', 'room_save_leases', 'room_updates', 'rooms', 'schema_migrations']);
+	await runMigrate('down');
+	// Then 0002 (save leases); the 0001 tables stay, and
 	// schema_migrations -- the tracking table, not part of any migration --
 	// remains in place.
-	assert.deepEqual(tables, ['room_checkpoints', 'room_updates', 'rooms', 'schema_migrations']);
+	assert.deepEqual(await tableNames(), ['room_checkpoints', 'room_updates', 'rooms', 'schema_migrations']);
 });
 
 test('down with nothing applied is a no-op, not an error', async () => {

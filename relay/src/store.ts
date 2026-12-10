@@ -79,4 +79,29 @@ export class RoomStore {
 			conn.release();
 		}
 	}
+
+	/**
+	 * The file this room's state was built from. The first save's read is
+	 * recorded when none is stored yet; later saves, including after a restart,
+	 * get the recorded copy back.
+	 */
+	async resolveBase(firstRead: Uint8Array): Promise<Uint8Array> {
+		const stored = await this.readBase();
+		if (stored) return stored;
+		await this.pool.query('INSERT IGNORE INTO room_bases (room_id, base_bytes) VALUES (?, ?)', [this.roomId, Buffer.from(firstRead)]);
+		return (await this.readBase()) ?? firstRead;
+	}
+
+	/** After a rebase the room's state is built from `bytes`, so they become its base. */
+	async replaceBase(bytes: Uint8Array): Promise<void> {
+		await this.pool.query(
+			'INSERT INTO room_bases (room_id, base_bytes) VALUES (?, ?) ON DUPLICATE KEY UPDATE base_bytes = VALUES(base_bytes), updated_at = CURRENT_TIMESTAMP',
+			[this.roomId, Buffer.from(bytes)],
+		);
+	}
+
+	private async readBase(): Promise<Uint8Array | null> {
+		const rows: Array<{ base_bytes: Buffer }> = await this.pool.query('SELECT base_bytes FROM room_bases WHERE room_id = ?', [this.roomId]);
+		return rows[0] ? new Uint8Array(rows[0].base_bytes) : null;
+	}
 }
