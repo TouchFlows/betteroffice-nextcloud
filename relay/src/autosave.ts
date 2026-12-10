@@ -3,11 +3,12 @@ import type { Pool } from 'mariadb';
 import type { Doc, Transaction } from 'yjs';
 import type { SaveConfig } from './config.js';
 import type { Room } from './room.js';
-import { diagnosticsEnabled } from './diagnostics.js';
+import { diagnostic, diagnosticsEnabled } from './diagnostics.js';
 import { HttpDocumentGateway } from './saveGateway.js';
 import { SaveLeaseStore } from './saveLease.js';
 import { RoomStore } from './store.js';
-import { saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
+import { clearRoomSeed, saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
+import { collaborationBaseFor } from './saveWorker.js';
 
 /** One holder per process: a restart is a new holder, and the old process's lease simply expires. */
 const HOLDER = `relay-${randomUUID()}`;
@@ -59,6 +60,8 @@ export class Autosaver {
 		private readonly log: (message: string) => void = (message) => console.error(message),
 		private readonly saveOnStop?: () => Promise<LiveSaveOutcome>,
 		private readonly onConflict?: () => void,
+		/** Runs when stop leaves no unsaved edit, so the room's stored base can follow the saved file. */
+		private readonly afterStop?: () => Promise<void>,
 	) {}
 
 	start(): void {
@@ -75,13 +78,33 @@ export class Autosaver {
 		clearTimeout(this.timer);
 		this.doc.off('update', this.onUpdate);
 		await this.current;
-		if (!saveFirst || this.dirtySince === null || !this.saveOnStop || this.conflicted) return;
-		try {
-			const outcome = await withTimeout(this.saveOnStop(), this.options.saveTimeoutMs);
-			if (outcome !== 'saved') this.log(`[relay] save before close: ${outcome}`);
-		} catch (error) {
-			this.log(`[relay] save before close failed: ${error instanceof Error ? error.message : String(error)}`);
+		if (saveFirst && this.dirtySince !== null && this.saveOnStop && !this.conflicted) {
+			try {
+				const outcome = await withTimeout(this.saveOnStop(), this.options.saveTimeoutMs);
+				if (outcome === 'saved') this.dirtySince = null;
+				else this.log(`[relay] save before close: ${outcome}`);
+			} catch (error) {
+				this.log(`[relay] save before close failed: ${error instanceof Error ? error.message : String(error)}`);
+			}
 		}
+		if (this.dirtySince === null) await this.afterStop?.();
+	}
+
+	/**
+	 * Saves the room now, for an editor's Save. It writes even with no unsaved
+	 * edit, because the editor asked for it.
+	 */
+	async saveNow(): Promise<LiveSaveOutcome> {
+		if (this.conflicted) return 'stale-etag';
+		await this.current;
+		const outcome = await withTimeout(this.save(), this.options.saveTimeoutMs);
+		if (outcome === 'saved') {
+			this.dirtySince = null;
+			this.failures = 0;
+		} else if (outcome === 'stale-etag') {
+			this.enterConflict();
+		}
+		return outcome;
 	}
 
 	private readonly onUpdate = (_update: Uint8Array, _origin: unknown, _doc: Doc, transaction: Transaction): void => {
@@ -163,9 +186,27 @@ export class Autosaver {
 	}
 }
 
+/**
+ * Makes the room's stored state and base come from `saved`, the file the last save wrote. Only for a room with
+ * no connected editor: their item IDs would not exist in a fresh base. Returns false when the format has no base.
+ */
+export async function rebaseStoredBase(store: RoomStore, saved: Uint8Array): Promise<boolean> {
+	const base = await collaborationBaseFor(saved);
+	if (base === null) return false;
+	await store.checkpoint(base);
+	await store.replaceBase(saved);
+	return true;
+}
+
 /** Starts autosave for a room. Returns the handle that stops it when the room is evicted. */
 export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Autosaver {
+	let lastSaved = null as Uint8Array | null;
 	const deps: SaveDeps = {
+		// Durable, so a save after a restart still serializes against the base the room was built from.
+		base: new RoomStore(pool, room.id),
+		onSaved: (bytes) => {
+			lastSaved = bytes;
+		},
 		holder: HOLDER,
 		lease: new SaveLeaseStore(pool, room.id),
 		gateway: new HttpDocumentGateway({
@@ -193,6 +234,17 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 			new RoomStore(pool, room.id).setStatus('conflict').catch((error: unknown) =>
 				console.error(`[relay] room ${room.id}: could not record the conflict`, error),
 			);
+		},
+		// Once the room is empty, the stored base must match the file the last save wrote. Otherwise the
+		// next editor opens that file against a base from before the save and refuses it (xlsx/pptx).
+		async () => {
+			if (lastSaved === null || room.conflicted || room.isFailed) return;
+			if (await rebaseStoredBase(new RoomStore(pool, room.id), lastSaved)) diagnostic(`room ${room.id}: rebased stored base`);
+			// Live rooms keep their seed, so a joiner opens the base they were built from; only an empty room clears it.
+			const target = room.lastWriterTarget;
+			if (!target) return;
+			const outcome = await clearRoomSeed({ ...target, ...deps, holder: deps.holder });
+			if (outcome !== 'cleared') console.warn(`[relay] room ${room.id}: session seed not cleared (${outcome}); the next opener may refuse the file`);
 		},
 	);
 	if (room.conflicted) autosaver.startConflicted();

@@ -74,14 +74,24 @@ async function savedFileText(request: APIRequestContext, fileId: number, room: s
 	}
 }
 
-async function failSavesFor(page: Page, fileId: number, failure: { status: number } | { abort: true }): Promise<void> {
-	const endpoint = new RegExp(`/index\\.php/apps/betteroffice/document/${fileId}(\\?|$)`);
-	await page.route(endpoint, (route) => {
-		if (route.request().method() !== 'PUT') return route.continue();
-		return 'abort' in failure
-			? route.abort('internetdisconnected')
-			: route.fulfill({ status: failure.status, body: 'unavailable' });
-	});
+/**
+ * The editors save through the relay, which writes the file itself, so the failure is set on the mock that
+ * answers the relay's write rather than on the browser's request.
+ */
+async function failSavesFor(
+	request: APIRequestContext,
+	room: string,
+	fileId: number,
+	failure: { status: number } | { abort: true },
+): Promise<void> {
+	const query = new URLSearchParams({ room, fileId: String(fileId) });
+	if ('abort' in failure) query.set('abort', '1');
+	else query.set('status', String(failure.status));
+	expect((await request.post(`/__test__/fail-saves?${query}`)).status()).toBe(204);
+}
+
+async function recoverSavesFor(request: APIRequestContext, room: string, fileId: number): Promise<void> {
+	expect((await request.post(`/__test__/fail-saves?room=${room}&fileId=${fileId}&clear=1`)).status()).toBe(204);
 }
 
 for (const format of FORMATS) {
@@ -99,7 +109,7 @@ for (const format of FORMATS) {
 				await format.open(page);
 				await format.edit(page, MARKER);
 
-				await failSavesFor(page, format.fileId, failure);
+				await failSavesFor(request, room, format.fileId, failure);
 				await format.save(page);
 				await expect(page.locator('.betteroffice-save-status--error')).toBeVisible({ timeout: 30_000 });
 				await expect(page.locator('.betteroffice-save-status--saved')).toHaveCount(0);
@@ -107,7 +117,7 @@ for (const format of FORMATS) {
 				expect(await format.present(page, MARKER)).toBe(true);
 				expect(await savedFileText(request, format.fileId, room)).not.toContain(MARKER);
 
-				await page.unroute(new RegExp(`/index\\.php/apps/betteroffice/document/${format.fileId}(\\?|$)`));
+				await recoverSavesFor(request, room, format.fileId);
 				if (format.name === 'docx') {
 					await saveThroughApp(page);
 				} else {

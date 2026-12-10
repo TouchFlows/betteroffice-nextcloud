@@ -128,9 +128,15 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 	response.end(JSON.stringify(body));
 }
 
+/**
+ * Seeds per room, shared with mockDocumentApi: a relay save clears its room's
+ * seed, as the PHP side does, so the next opener seeds from the saved file.
+ * Keyed by room, so two tests running at once each own theirs.
+ */
+export const roomSeeds = new Map<string, Buffer>();
+
 export function mockCollaborationApi(): Plugin {
-	// Per room, not per process: two tests running at once each own theirs.
-	const seeds = new Map<string, Buffer>();
+	const seeds = roomSeeds;
 	const tokenTtls = new Map<string, number>();
 
 	// Shared by the dev server and the preview server (see mockDocumentApi.ts).

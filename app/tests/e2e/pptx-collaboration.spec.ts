@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type BrowserContext } from '@playwright/test';
 import { E2E_ORIGIN } from './e2eRoom';
 import { newContext, test } from './fixtures';
 import { appendToTitle, deckHasText, openPptxEditor, writeRefusal } from './pptxDriver';
@@ -315,7 +315,9 @@ test.describe('pptx: two browsers through the real relay', () => {
 			await expect(viewer.locator('.betteroffice-save-status--saved')).toHaveCount(0);
 
 			const after = await stateFor();
-			expect(after.refused, 'the save never reached the document endpoint').toBeGreaterThan(0);
+			// The relay refuses a read token at its own save endpoint, so the save
+			// never reaches the document endpoint: the refusal count does not move.
+			expect(after.refused, 'the save reached the document endpoint').toBe(before.refused);
 			expect(after.saved).toBe(false);
 			expect(after.etag).toBe(before.etag);
 			expect(after.bytes).toBe(before.bytes);
@@ -323,4 +325,32 @@ test.describe('pptx: two browsers through the real relay', () => {
 			await viewerContext.close();
 		}
 	});
+
+	/**
+	 * The relay autosaves the deck, which moves the file's ETag on. A manual
+	 * Save from the same editor goes through the relay too; its own bytes with
+	 * the ETag it opened with would be refused as a conflict.
+	 */
+	test('a manual save after the relay has autosaved succeeds', async ({ browser, room }) => {
+		test.setTimeout(240_000);
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice/document/3`;
+		const etagOf = async (context: BrowserContext): Promise<string | null> =>
+			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
+
+		const context = await newContext(browser, room);
+		try {
+			const page = await context.newPage();
+			await openPptxEditor(page);
+			const opened = await etagOf(context);
+			await appendToTitle(page, '[manual-after-autosave]');
+			await expect.poll(() => etagOf(context), { timeout: 60_000 }).not.toBe(opened);
+
+			await page.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(page.locator('.betteroffice-save-status--saved')).toBeVisible({ timeout: 30_000 });
+			await expect(page.locator('.betteroffice-save-status--conflict')).toHaveCount(0);
+		} finally {
+			await context.close();
+		}
+	});
 });
+

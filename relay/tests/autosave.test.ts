@@ -291,3 +291,57 @@ test('the seed arriving in an empty room is not an edit, so nothing is saved', a
 		autosaver.stop();
 	}
 });
+
+test('afterStop runs once the final save has stored the room', async () => {
+	const doc = seededDoc();
+	const finalSave = scripted();
+	let afterStops = 0;
+	const autosaver = new Autosaver(doc, scripted().save, FAST, () => {}, finalSave.save, undefined, async () => {
+		afterStops += 1;
+	});
+	autosaver.start();
+	edit(doc);
+
+	await autosaver.stop(true);
+
+	assert.equal(finalSave.attempts, 1);
+	assert.equal(afterStops, 1);
+});
+
+test('afterStop is skipped while an edit is still unsaved', async () => {
+	const doc = seededDoc();
+	let afterStops = 0;
+	const autosaver = new Autosaver(doc, scripted().save, FAST, () => {}, scripted().save, undefined, async () => {
+		afterStops += 1;
+	});
+	autosaver.start();
+	edit(doc);
+
+	await autosaver.stop(false);
+
+	assert.equal(afterStops, 0, 'the stored base must not move past an edit the file does not hold');
+});
+
+test('saveNow writes even with no unsaved edit, because the editor asked for it', async () => {
+	const save = scripted();
+	const autosaver = new Autosaver(seededDoc(), save.save, FAST, () => {});
+
+	assert.equal(await autosaver.saveNow(), 'saved');
+	assert.equal(save.attempts, 1);
+});
+
+test('saveNow that finds the file changed outside the room reports it and stops autosave', async () => {
+	const doc = seededDoc();
+	const save = scripted(['stale-etag']);
+	let conflicts = 0;
+	const autosaver = new Autosaver(doc, save.save, FAST, () => {}, undefined, () => {
+		conflicts += 1;
+	});
+
+	assert.equal(await autosaver.saveNow(), 'stale-etag');
+	assert.equal(conflicts, 1);
+	edit(doc);
+	await sleep(FAST.maxIntervalMs + 50);
+	assert.equal(save.attempts, 1, 'a conflicted room waits for a decision instead of saving again');
+});
+

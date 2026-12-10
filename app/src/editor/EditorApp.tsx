@@ -16,6 +16,7 @@ import {
 	resolveInitialUpdate,
 	type CollaborationSession,
 } from './collaboration/session';
+import { saveThroughRelay } from './collaboration/relaySave';
 import { usePresenceRoster } from './collaboration/usePresenceRoster';
 
 export interface EditorAppProps {
@@ -295,6 +296,12 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 		// write itself is refused even if some other path reaches it.
 		if (readOnly || !etag) return;
 		setSaveStatus('saving');
+		// Collaborating, the relay is the only writer: Save asks it to write its room. Sending this copy would carry
+		// an ETag the relay may already have moved past, and the write would come back as a conflict.
+		if (providerRef.current && relayUrl !== '') {
+			setSaveStatus(await saveThroughRelay(relayUrl, fileId));
+			return;
+		}
 		try {
 			const response = await axios.put<{ etag: string }>(documentUrl(fileId), buffer, {
 				headers: { 'Content-Type': 'application/octet-stream', 'If-Match': etag },

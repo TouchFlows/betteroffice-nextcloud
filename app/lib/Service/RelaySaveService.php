@@ -88,6 +88,33 @@ class RelaySaveService {
 	}
 
 	/**
+	 * Clears an xlsx session's seed once its room has emptied after a save. The seed is the base the room was built
+	 * from, which a live joiner must keep opening against; the relay calls this only when no editor is left, so the
+	 * next opener builds from the saved file. Under the same lease and fence as a save.
+	 * @param array<string, mixed> $requestClaims verified relay request claims with purpose `save`
+	 * @param array<string, mixed> $leaseClaims verified save-lease claims for this room
+	 * @throws RelayRequestException|FileAccessException|UnsupportedFileTypeException
+	 */
+	public function clearSeed(int $fileId, array $requestClaims, array $leaseClaims): void {
+		$this->assertRequestFor($fileId, $requestClaims, 'save');
+		$userId = (string)$requestClaims['sub'];
+
+		$file = $this->fileAccess->getWritableFile($userId, $fileId);
+		$session = $this->findSession($fileId, $file->getMimeType());
+		$this->assertRoomBelongsTo($fileId, (string)$leaseClaims['roomId'], $file->getMimeType(), $session->getEpoch());
+		if (!$this->sessions->advanceSaveFence($session->getId(), (int)$leaseClaims['fence'])) {
+			throw new RelayRequestException('stale-lease');
+		}
+		if (FileAccessService::formatForMimeType($file->getMimeType()) !== 'xlsx') {
+			return;
+		}
+		$this->sessions->clearSeed($session->getId());
+		$this->audit('BetterOffice cleared the session seed of file %s: actor %s, room %s', [
+			'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
+		]);
+	}
+
+	/**
 	 * admin_audit fills the message's %s placeholders with these values in key order, so the message and the keys must agree.
 	 * @param array<string, string|int> $parameters ids and ETags only -- document content never enters the audit log
 	 */

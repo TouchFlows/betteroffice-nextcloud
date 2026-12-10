@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as Y from 'yjs';
 import { initWasm as initXlsxWasm, openWorkbook } from '@betteroffice/xlsx';
 import { initWasm as initPptxWasm, openPresentation } from '@betteroffice/pptx';
-import { formatOf, serializeRoom } from '../src/saveWorker.js';
+import { collaborationBaseFor, formatOf, serializeRoom } from '../src/saveWorker.js';
 import { SOURCE, insertAtStart, seededDoc } from './docxFixture.js';
 
 const SAMPLES = fileURLToPath(new URL('../../poc/sample-files/', import.meta.url));
@@ -75,6 +75,18 @@ test('a workbook room serializes to XLSX with its original cells', async () => {
 	const saved = await serializeRoom(await seededWorkbook(XLSX), XLSX);
 	assert.equal(formatOf(saved), 'xlsx');
 	assert.ok(partText(saved, 'xl/sharedStrings.xml').includes('Q3 Sales Dashboard'), 'the original cell text survives serialization');
+});
+
+test('a rebased workbook base is accepted by an editor that opens the saved file', async () => {
+	const saved = await serializeRoom(await seededWorkbook(XLSX), XLSX);
+	const base = await collaborationBaseFor(saved);
+	assert.ok(base !== null);
+	const editor = openWorkbook(saved, { collaborative: true });
+	try {
+		assert.doesNotThrow(() => editor.applyUpdate(base));
+	} finally {
+		editor.dispose();
+	}
 });
 
 test('a presentation room serializes to PPTX with the text an editor inserted', async () => {

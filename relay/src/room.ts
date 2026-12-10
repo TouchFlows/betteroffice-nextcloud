@@ -6,6 +6,7 @@ import * as decoding from 'lib0/decoding';
 import type { WebSocket } from 'ws';
 import type { RoomStore } from './store.js';
 import type { SaveTarget } from './saveRun.js';
+import type { LiveSaveOutcome } from './saveRun.js';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -159,6 +160,9 @@ export class Room {
 
 	/** True while a save conflict with the file is awaiting a user decision (PLAN.md §9.5). */
 	conflicted = false;
+
+	/** Saves the room on demand for an editor's Save. Null when the relay has no app to save through. */
+	saver: (() => Promise<LiveSaveOutcome>) | null = null;
 
 	markConflicted(): void {
 		this.conflicted = true;
