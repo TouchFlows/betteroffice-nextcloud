@@ -108,3 +108,11 @@ test('only POST saves; other methods are refused', async () => {
 	const response = await post(`/room/${LIVE_ROOM}/save?token=${token(LIVE_ROOM, 'write')}`, 'GET');
 	assert.equal(response.status, 405);
 });
+
+test('a malformed room id is refused without ending the process', async () => {
+	const response = await post(`/room/%E0%A4%A/save?token=${token(LIVE_ROOM, 'write')}`);
+	assert.equal(response.status, 400);
+	const after = await post(`/room/${LIVE_ROOM}/save?token=${token(LIVE_ROOM, 'write')}`);
+	assert.equal(after.status, 200);
+});
+

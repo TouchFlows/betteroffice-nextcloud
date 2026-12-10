@@ -26,7 +26,15 @@ export function handleSaveRequest(
 	const match = url.pathname.match(SAVE_PATH);
 	if (!match) return false;
 
-	const roomId = decodeURIComponent(match[1]);
+	let roomId: string;
+	try {
+		roomId = decodeURIComponent(match[1]);
+	} catch {
+		// A malformed escape throws here, before auth; unhandled it would end the process.
+		response.writeHead(400);
+		response.end();
+		return true;
+	}
 	if (request.method !== 'POST') {
 		response.writeHead(405, { allow: 'POST' });
 		response.end();

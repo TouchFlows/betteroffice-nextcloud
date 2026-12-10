@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config.js';
 import { verifySaveLease, type SaveLeaseClaims } from '../src/leaseToken.js';
 import { RoomStore } from '../src/store.js';
 import { SaveLeaseStore } from '../src/saveLease.js';
-import { LeaseRefusedError, StaleEtagError, saveLiveRoom, saveRoom, saveTargetFromClaims, type DocumentGateway, type OriginalDocument, type SaveTarget } from '../src/saveRun.js';
+import { LeaseRefusedError, StaleEtagError, clearRoomSeed, saveLiveRoom, saveRoom, saveTargetFromClaims, type DocumentGateway, type OriginalDocument, type SaveTarget } from '../src/saveRun.js';
 import { SOURCE, insertAtStart, seededDoc } from './docxFixture.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,6 +35,7 @@ class FakeGateway implements DocumentGateway {
 	reads = 0;
 	targets: SaveTarget[] = [];
 	writes: Array<{ bytes: Uint8Array; claims: SaveLeaseClaims }> = [];
+	seedClears: Array<{ roomId: string; claims: SaveLeaseClaims }> = [];
 	beforeRead: () => Promise<void> = async () => {};
 	beforeWrite: () => Promise<void> = async () => {};
 	refuseLease = false;
@@ -44,6 +45,10 @@ class FakeGateway implements DocumentGateway {
 		this.targets.push(target);
 		await this.beforeRead();
 		return { bytes: SOURCE, etag: this.etag };
+	}
+
+	async clearSeed(input: { roomId: string; leaseToken: string }): Promise<void> {
+		this.seedClears.push({ roomId: input.roomId, claims: verifySaveLease(input.leaseToken, SECRET) });
 	}
 
 	async writeDocument(input: { bytes: Uint8Array; expectedEtag: string; leaseToken: string }): Promise<{ etag: string }> {
@@ -227,5 +232,19 @@ test('the recorded base is the first read, and a rebase replaces it', async () =
 	assert.deepEqual(await store.resolveBase(new Uint8Array([9, 9])), first, 'a later read does not replace the recorded base');
 	await store.replaceBase(new Uint8Array([4, 5]));
 	assert.deepEqual(await store.resolveBase(new Uint8Array([9, 9])), new Uint8Array([4, 5]));
+});
+
+test('an emptied room clears its file seed under the save lease, and not while another holder has it', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+
+	assert.equal(await clearRoomSeed(options), 'cleared');
+	assert.equal(gateway.seedClears.length, 1);
+	assert.equal(gateway.seedClears[0].claims.roomId, roomId);
+	assert.equal(gateway.seedClears[0].claims.holder, HOLDER);
+	assert.notEqual(await lease.acquire('someone-else', 60), null, 'the lease is free again after the clear');
+	assert.equal(await clearRoomSeed(options), 'lease-held');
+	assert.equal(gateway.seedClears.length, 1, 'nothing is cleared while another holder has the lease');
 });
 

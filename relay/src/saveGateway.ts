@@ -63,6 +63,18 @@ export class HttpDocumentGateway implements DocumentGateway {
 		return { etag: body.etag };
 	}
 
+	async clearSeed(input: SaveTarget & { leaseToken: string }): Promise<void> {
+		const response = await this.fetchImpl(`${this.options.baseUrl}/relay/seed/${input.fileId}`, {
+			method: 'DELETE',
+			headers: {
+				Authorization: `Bearer ${this.requestToken('save', input)}`,
+				'X-BetterOffice-Lease': input.leaseToken,
+			},
+		});
+		if (response.status === 403) throw new LeaseRefusedError('the app refused the save lease');
+		if (!response.ok) throw await this.failure(response);
+	}
+
 	private documentUrl(fileId: number): string {
 		return `${this.options.baseUrl}/relay/document/${fileId}`;
 	}

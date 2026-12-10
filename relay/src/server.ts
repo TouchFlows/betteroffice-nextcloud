@@ -5,6 +5,7 @@ import { attachAutosave } from './autosave.js';
 import { handleReadyRequest } from './ready.js';
 import { handlePresenceRequest } from './presence.js';
 import { handleSaveRequest } from './saveRequest.js';
+import { handleBaseRequest } from './baseRequest.js';
 import { RoomRegistry } from './roomRegistry.js';
 import { attachCollaborationServer } from './wsServer.js';
 
@@ -33,7 +34,7 @@ const registry = new RoomRegistry(
 );
 const ready = handleReadyRequest(pool);
 const server = createHealthServer((request, response) =>
-	ready(request, response) || handleSaveRequest(registry, config, request, response) || handlePresenceRequest(registry, config, request, response),
+	ready(request, response) || handleSaveRequest(registry, config, request, response) || handleBaseRequest(pool, config, request, response) || handlePresenceRequest(registry, config, request, response),
 );
 const wss = attachCollaborationServer(server, config, pool, registry);
 

@@ -7,7 +7,7 @@ import { diagnostic, diagnosticsEnabled } from './diagnostics.js';
 import { HttpDocumentGateway } from './saveGateway.js';
 import { SaveLeaseStore } from './saveLease.js';
 import { RoomStore } from './store.js';
-import { saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
+import { clearRoomSeed, saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
 import { collaborationBaseFor } from './saveWorker.js';
 
 /** One holder per process: a restart is a new holder, and the old process's lease simply expires. */
@@ -240,6 +240,11 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 		async () => {
 			if (lastSaved === null || room.conflicted || room.isFailed) return;
 			if (await rebaseStoredBase(new RoomStore(pool, room.id), lastSaved)) diagnostic(`room ${room.id}: rebased stored base`);
+			// Live rooms keep their seed, so a joiner opens the base they were built from; only an empty room clears it.
+			const target = room.lastWriterTarget;
+			if (!target) return;
+			const outcome = await clearRoomSeed({ ...target, ...deps, holder: deps.holder });
+			if (outcome !== 'cleared') console.warn(`[relay] room ${room.id}: session seed not cleared (${outcome}); the next opener may refuse the file`);
 		},
 	);
 	if (room.conflicted) autosaver.startConflicted();
