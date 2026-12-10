@@ -47,7 +47,13 @@ export function attachCollaborationServer(
 			socket.destroy();
 			return;
 		}
-		const roomId = decodeURIComponent(match[1]);
+		let roomId: string;
+		try {
+			roomId = decodeURIComponent(match[1]);
+		} catch {
+			socket.destroy();
+			return;
+		}
 		const token = url.searchParams.get('token');
 		if (!token) {
 			socket.destroy();

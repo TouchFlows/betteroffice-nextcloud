@@ -274,3 +274,25 @@ test('presence reports no conflict for a room without one', async () => {
 		}
 	});
 });
+
+test('a room id that is not valid percent-encoding is refused without ending the process', async () => {
+	await withServer(async (port) => {
+		const roomId = `presence-after-${randomUUID()}`;
+		// The helper encodes the room id; this has to reach the server as the malformed path it is.
+		const refused = await new Promise<number>((resolve, reject) => {
+			const request = httpRequest(
+				{ host: '127.0.0.1', port, path: `/room/%E0%A4%A/presence?token=${token({ roomId, role: 'write' })}` },
+				(response) => {
+					response.resume();
+					resolve(response.statusCode ?? 0);
+				},
+			);
+			request.on('error', reject);
+			request.end();
+		});
+		assert.equal(refused, 400);
+
+		const after = await getPresence(port, roomId, `?token=${token({ roomId, role: 'write' })}`);
+		assert.equal(after.status, 200);
+	});
+});
