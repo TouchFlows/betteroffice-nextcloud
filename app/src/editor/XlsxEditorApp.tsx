@@ -15,7 +15,7 @@ import {
 	resolveInitialUpdate,
 	type CollaborationSession,
 } from './collaboration/session';
-import { saveThroughRelay } from './collaboration/relaySave';
+import { fetchRoomBase, saveThroughRelay } from './collaboration/relaySave';
 import { WsCollaborationTransport } from './collaboration/transport';
 import { usePresenceRoster } from './collaboration/usePresenceRoster';
 
@@ -75,6 +75,8 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 	const [status, setStatus] = useState<SaveStatus>('idle');
 	const [session, setSession] = useState<CollaborationSession>();
 	const [initialUpdate, setInitialUpdate] = useState<Uint8Array>();
+	// The workbook the engine opens: the room's base when it has one, otherwise the file as it stands.
+	const [viewBytes, setViewBytes] = useState<Uint8Array>();
 	const [collaboration, setCollaboration] = useState<CollaborationState>(
 		relayUrl === '' ? { phase: 'disabled' } : { phase: 'preparing' },
 	);
@@ -139,9 +141,11 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 			try {
 				const resolved = await requestCollaborationSession(fileId);
 				const seed = await resolveInitialUpdate(fileId, resolved, () => generateXlsxSeed(document.bytes, clientId));
+				const base = await fetchRoomBase(relayUrl, resolved.roomId, resolved.token);
 				if (cancelled) return;
 				setSession(resolved);
 				initialTokenRef.current = { roomId: resolved.roomId, token: resolved.token };
+				setViewBytes(base ?? document.bytes);
 				setInitialUpdate(seed);
 				setCollaboration({ phase: 'live', status: 'connecting', synced: false, peers: 0 });
 			} catch (error) {
@@ -327,7 +331,7 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 				{/* The engine's default fetches Word families it does not bundle from fonts.bunny.net; PLAN.md 7.5 allows no runtime font CDN unless enabled. */}
 					<XlsxEditor
 						remoteFonts="off"
-					file={document.bytes}
+					file={viewBytes ?? document.bytes}
 					readOnly={readOnly}
 					onSave={handleSave}
 					onReady={handleReady}

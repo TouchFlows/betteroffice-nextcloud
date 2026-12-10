@@ -79,17 +79,39 @@ class RelaySaveService {
 			]);
 			throw $error;
 		}
-		// An xlsx seed is the room's base for the bytes it was made from, and the engine refuses a file whose base
-		// differs from them. docx has no such check, and a fresh docx seed would duplicate the room's text.
-		if (FileAccessService::formatForMimeType($file->getMimeType()) === 'xlsx') {
-			$this->sessions->clearSeed($session->getId());
-		}
 		$this->audit('BetterOffice saved file %s: actor %s, room %s, ETag %s to %s', [
 			'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
 			'previousEtag' => $previousEtag, 'etag' => $etag,
 		]);
 
 		return $etag;
+	}
+
+	/**
+	 * Clears an xlsx session's seed once its room has emptied after a save. The seed is the base the room was built
+	 * from, which a live joiner must keep opening against; the relay calls this only when no editor is left, so the
+	 * next opener builds from the saved file. Under the same lease and fence as a save.
+	 * @param array<string, mixed> $requestClaims verified relay request claims with purpose `save`
+	 * @param array<string, mixed> $leaseClaims verified save-lease claims for this room
+	 * @throws RelayRequestException|FileAccessException|UnsupportedFileTypeException
+	 */
+	public function clearSeed(int $fileId, array $requestClaims, array $leaseClaims): void {
+		$this->assertRequestFor($fileId, $requestClaims, 'save');
+		$userId = (string)$requestClaims['sub'];
+
+		$file = $this->fileAccess->getWritableFile($userId, $fileId);
+		$session = $this->findSession($fileId, $file->getMimeType());
+		$this->assertRoomBelongsTo($fileId, (string)$leaseClaims['roomId'], $file->getMimeType(), $session->getEpoch());
+		if (!$this->sessions->advanceSaveFence($session->getId(), (int)$leaseClaims['fence'])) {
+			throw new RelayRequestException('stale-lease');
+		}
+		if (FileAccessService::formatForMimeType($file->getMimeType()) !== 'xlsx') {
+			return;
+		}
+		$this->sessions->clearSeed($session->getId());
+		$this->audit('BetterOffice cleared the session seed of file %s: actor %s, room %s', [
+			'fileId' => $fileId, 'actor' => $userId, 'roomId' => (string)$leaseClaims['roomId'],
+		]);
 	}
 
 	/**

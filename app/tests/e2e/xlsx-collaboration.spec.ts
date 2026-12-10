@@ -353,6 +353,38 @@ test.describe('xlsx: two browsers through the real relay', () => {
 	});
 
 	/**
+	 * A second editor joins while the first is still open, after the relay has saved. The room's state is
+	 * the one the first editor built, so the joiner must open against the same base, not the saved file.
+	 */
+	test('an editor who joins a live room after a relay save opens it with the edits', async ({ browser, room }) => {
+		test.setTimeout(240_000);
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice/document/2`;
+		const etagOf = async (context: BrowserContext): Promise<string | null> =>
+			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
+
+		const first = await newContext(browser, room);
+		try {
+			const alice = await first.newPage();
+			await openXlsxEditor(alice);
+			const opened = await etagOf(first);
+			await appendToTitle(alice, '[joined-live]');
+			await expect.poll(() => etagOf(first), { timeout: 60_000 }).not.toBe(opened);
+
+			const second = await newContext(browser, room);
+			try {
+				const bob = await second.newPage();
+				await openXlsxEditor(bob);
+				await expect.poll(() => workbookHasText(bob, '[joined-live]'), { timeout: 30_000 }).toBe(true);
+				await expect(bob.getByText("Couldn't open this workbook")).toHaveCount(0);
+			} finally {
+				await second.close();
+			}
+		} finally {
+			await first.close();
+		}
+	});
+
+	/**
 	 * The relay autosaves the workbook, which moves the file's ETag on. A manual
 	 * Save from the same editor must go through the relay too; sending its own
 	 * bytes with the ETag it opened with would be refused as a conflict.

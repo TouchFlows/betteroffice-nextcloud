@@ -36,6 +36,7 @@ function requestedRoom(request: IncomingMessage): string {
 
 const DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice\/document\/(\d+)$/;
 const RELAY_DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice\/relay\/document\/(\d+)$/;
+const RELAY_SEED_PATH = /^\/index\.php\/apps\/betteroffice\/relay\/seed\/(\d+)$/;
 
 /**
  * Stands in for DocumentController (app/lib/Controller/DocumentController.php)
@@ -136,8 +137,6 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 			const bytes = Buffer.concat(chunks);
 			const etag = etagFor(bytes);
 			saved.set(key(room, fileId), { bytes, etag, mime: document.mime });
-			// As RelaySaveService does for xlsx: the next opener seeds from the saved bytes.
-			if (document.mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') roomSeeds.delete(room);
 			res.statusCode = 200;
 			res.setHeader('Content-Type', 'application/json');
 			res.end(JSON.stringify({ etag }));
@@ -152,6 +151,25 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 			const relayMatch = RELAY_DOCUMENT_PATH.exec(url.pathname);
 			if (relayMatch) {
 				handleRelayRequest(Number(relayMatch[1]), req, res);
+				return;
+			}
+			// As RelaySaveService::clearSeed: an emptied room's seed is dropped, so the next opener seeds from the saved file.
+			const seedMatch = RELAY_SEED_PATH.exec(url.pathname);
+			if (seedMatch) {
+				const fileId = Number(seedMatch[1]);
+				const claims = bearerClaims(req.headers.authorization);
+				const lease = compactClaims(req.headers['x-betteroffice-lease']);
+				if (req.method !== 'DELETE' || !claims || claims.purpose !== 'save' || claims.fid !== fileId || typeof claims.roomId !== 'string' || !lease || lease.roomId !== claims.roomId) {
+					req.resume();
+					res.statusCode = 403;
+					res.end();
+					return;
+				}
+				roomSeeds.delete(claims.roomId);
+				req.resume();
+				res.statusCode = 200;
+				res.setHeader('Content-Type', 'application/json');
+				res.end('{}');
 				return;
 			}
 			const match = DOCUMENT_PATH.exec(url.pathname);

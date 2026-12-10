@@ -111,6 +111,36 @@ class RelayDocumentController extends Controller {
 		return new JSONResponse(['etag' => $etag]);
 	}
 
+	#[PublicPage]
+	#[NoCSRFRequired]
+	public function clearSeed(int $fileId): JSONResponse {
+		$claims = $this->verifyRequest();
+		if ($claims instanceof JSONResponse) {
+			return $claims;
+		}
+
+		$leaseToken = $this->request->getHeader('X-BetterOffice-Lease');
+		try {
+			$leaseClaims = $this->tokens->verify($leaseToken, $this->secret->getSecret(), $this->time->getTime());
+		} catch (RelayTokenException $error) {
+			return new JSONResponse(['reason' => $error->reason], Http::STATUS_UNAUTHORIZED);
+		}
+
+		try {
+			$this->saves->clearSeed($fileId, $claims, $leaseClaims);
+		} catch (RelayRequestException $error) {
+			return $this->refusal($error);
+		} catch (FileNotFoundException) {
+			return new JSONResponse(['reason' => 'not-found'], Http::STATUS_NOT_FOUND);
+		} catch (FileAccessDeniedException) {
+			return new JSONResponse(['reason' => 'forbidden'], Http::STATUS_FORBIDDEN);
+		} catch (UnsupportedFileTypeException) {
+			return new JSONResponse(['reason' => 'unsupported-file-type'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+		}
+
+		return new JSONResponse([]);
+	}
+
 	/** @return array<string, mixed>|JSONResponse the verified request claims, or the 401 to return */
 	private function verifyRequest(): array|JSONResponse {
 		$header = $this->request->getHeader('Authorization');

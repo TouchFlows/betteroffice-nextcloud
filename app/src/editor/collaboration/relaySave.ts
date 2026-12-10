@@ -5,7 +5,7 @@ import { requestCollaborationSession } from './session';
  * answers with the outcome of its own save, so the editor never sends its own
  * bytes with an ETag the relay may already have moved past.
  */
-export async function requestRelaySave(relayUrl: string, roomId: string, token: string): Promise<string> {
+function relayHttpBase(relayUrl: string): string {
 	const base = relayUrl
 		.trim()
 		.replace(/\/+$/, '')
@@ -13,7 +13,25 @@ export async function requestRelaySave(relayUrl: string, roomId: string, token: 
 	if (!/^https?:\/\//i.test(base)) {
 		throw new Error(`Unsupported collaboration relay URL: ${relayUrl}`);
 	}
-	const response = await fetch(`${base}/room/${encodeURIComponent(roomId)}/save?token=${encodeURIComponent(token)}`, {
+	return base;
+}
+
+/**
+ * The file the room's state was built from, or null when the room has not been
+ * saved yet (the file as it stands is then that base). A joiner opens this, not
+ * the current file: after a save the room's state only applies to its old base.
+ */
+export async function fetchRoomBase(relayUrl: string, roomId: string, token: string): Promise<Uint8Array | null> {
+	const response = await fetch(`${relayHttpBase(relayUrl)}/room/${encodeURIComponent(roomId)}/base?token=${encodeURIComponent(token)}`, {
+		credentials: 'omit',
+	});
+	if (response.status === 404) return null;
+	if (!response.ok) throw new Error(`The relay refused the room base (${response.status})`);
+	return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function requestRelaySave(relayUrl: string, roomId: string, token: string): Promise<string> {
+	const response = await fetch(`${relayHttpBase(relayUrl)}/room/${encodeURIComponent(roomId)}/save?token=${encodeURIComponent(token)}`, {
 		method: 'POST',
 		credentials: 'omit',
 		headers: { Accept: 'application/json' },
