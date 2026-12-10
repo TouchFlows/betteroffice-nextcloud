@@ -263,8 +263,8 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 }
 
 /** The claims of a compact HS256 token signed with the e2e secret, or null when it is not one. */
-function compactClaims(token: string | undefined): Record<string, unknown> | null {
-	if (!token) return null;
+function compactClaims(token: string | string[] | undefined): Record<string, unknown> | null {
+	if (typeof token !== 'string' || !token) return null;
 	const parts = token.split('.');
 	if (parts.length !== 3) return null;
 	const [header, payload, signature] = parts;
