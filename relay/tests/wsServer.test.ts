@@ -396,3 +396,14 @@ test('a socket that sends past its frame burst is closed with 1008', async () =>
 		{ frameBurst: 3, framesPerSecond: 1 },
 	);
 });
+
+test('a room id that is not valid percent-encoding is dropped without ending the process', async () => {
+	await withServer(async (port) => {
+		// Two in a row: the first must not end the process for the second to be answered.
+		for (let attempt = 0; attempt < 2; attempt += 1) {
+			const refused = new WebSocket(`ws://127.0.0.1:${port}/room/%E0%A4%A?token=irrelevant`, { origin: config.allowedOrigin });
+			await assert.rejects(waitForOpen(refused));
+			refused.terminate();
+		}
+	});
+});

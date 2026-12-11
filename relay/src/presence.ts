@@ -41,7 +41,15 @@ export function handlePresenceRequest(
 	const match = url.pathname.match(PRESENCE_PATH);
 	if (!match) return false;
 
-	const roomId = decodeURIComponent(match[1]);
+	let roomId: string;
+	try {
+		roomId = decodeURIComponent(match[1]);
+	} catch {
+		// A malformed escape throws before auth; unhandled, it would end the process.
+		response.writeHead(400);
+		response.end();
+		return true;
+	}
 	void respond(registry, config, request, response, roomId, url.searchParams.get('token'));
 	return true;
 }
