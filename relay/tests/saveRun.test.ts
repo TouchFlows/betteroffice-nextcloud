@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config.js';
 import { verifySaveLease, type SaveLeaseClaims } from '../src/leaseToken.js';
 import { RoomStore } from '../src/store.js';
 import { SaveLeaseStore } from '../src/saveLease.js';
-import { LeaseRefusedError, StaleEtagError, clearRoomSeed, saveLiveRoom, saveRoom, saveTargetFromClaims, type DocumentGateway, type OriginalDocument, type SaveTarget } from '../src/saveRun.js';
+import { LeaseRefusedError, StaleEtagError, clearRoomSeed, clearRoomSeedWithRetry, saveLiveRoom, saveRoom, saveTargetFromClaims, type DocumentGateway, type OriginalDocument, type SaveTarget } from '../src/saveRun.js';
 import { SOURCE, insertAtStart, seededDoc } from './docxFixture.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -246,5 +246,96 @@ test('an emptied room clears its file seed under the save lease, and not while a
 	assert.notEqual(await lease.acquire('someone-else', 60), null, 'the lease is free again after the clear');
 	assert.equal(await clearRoomSeed(options), 'lease-held');
 	assert.equal(gateway.seedClears.length, 1, 'nothing is cleared while another holder has the lease');
+});
+
+test('a seed clear blocked by another holder is retried until the lease frees', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+	const other = await lease.acquire('someone-else', 60);
+	assert.notEqual(other, null);
+	const sleeps: number[] = [];
+
+	const outcome = await clearRoomSeedWithRetry(options, {
+		attempts: 3,
+		delayMs: 5,
+		stillEmpty: () => true,
+		sleep: async (ms) => {
+			sleeps.push(ms);
+			await lease.release('someone-else', other!);
+		},
+	});
+
+	assert.equal(outcome, 'cleared');
+	assert.deepEqual(sleeps, [5], 'one back-off, then the retry clears');
+	assert.equal(gateway.seedClears.length, 1);
+});
+
+test('a seed clear that stays blocked gives up after its attempts and reports the last outcome', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+	const other = await lease.acquire('someone-else', 60);
+	assert.notEqual(other, null);
+	const sleeps: number[] = [];
+
+	const outcome = await clearRoomSeedWithRetry(options, {
+		attempts: 3,
+		delayMs: 5,
+		stillEmpty: () => true,
+		sleep: async (ms) => {
+			sleeps.push(ms);
+		},
+	});
+
+	assert.equal(outcome, 'lease-held');
+	assert.deepEqual(sleeps, [5, 5], 'no back-off after the final attempt');
+	assert.equal(gateway.seedClears.length, 0, 'nothing is cleared while the lease stays held');
+	await lease.release('someone-else', other!);
+});
+
+test('a seed clear that succeeds first time does not back off', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+	const sleeps: number[] = [];
+
+	assert.equal(await clearRoomSeedWithRetry(options, { attempts: 3, delayMs: 5, stillEmpty: () => true, sleep: async (ms) => void sleeps.push(ms) }), 'cleared');
+	assert.deepEqual(sleeps, []);
+});
+
+test('a seed clear does not run once a joiner is back in the room', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+
+	assert.equal(await clearRoomSeedWithRetry(options, { attempts: 3, delayMs: 5, stillEmpty: () => false, sleep: async () => {} }), 'room-active');
+	assert.equal(gateway.seedClears.length, 0, 'a room with a joiner keeps its seed');
+	assert.notEqual(await lease.acquire('someone-else', 60), null, 'and never took the save lease');
+});
+
+test('a seed clear retry stops when a joiner returns during the back-off', async () => {
+	const { roomId, lease } = await newRoom();
+	const gateway = new FakeGateway();
+	const options = { roomId, fileId: FILE_ID, actingUser: ACTING_USER, holder: HOLDER, lease, gateway, secret: SECRET, ttlSeconds: 60 };
+	const other = await lease.acquire('someone-else', 60);
+	assert.notEqual(other, null);
+	let joined = false;
+	const sleeps: number[] = [];
+
+	const outcome = await clearRoomSeedWithRetry(options, {
+		attempts: 5,
+		delayMs: 5,
+		stillEmpty: () => !joined,
+		sleep: async (ms) => {
+			sleeps.push(ms);
+			joined = true;
+		},
+	});
+
+	assert.equal(outcome, 'room-active');
+	assert.deepEqual(sleeps, [5], 'stops at the next attempt instead of retrying');
+	assert.equal(gateway.seedClears.length, 0);
+	await lease.release('someone-else', other!);
 });
 
