@@ -25,7 +25,11 @@ export interface AutosaveOptions {
 	maxRetries: number;
 	/** A save still running after this is abandoned as failed, so a hung save cannot block autosave or stop. */
 	saveTimeoutMs: number;
+	/** How stop(true) retries a final save that the lease refused, before it gives up and logs. */
+	stopSaveRetry?: { attempts: number; delayMs: number };
 }
+
+const DEFAULT_STOP_SAVE_RETRY = { attempts: 5, delayMs: 2_000 } as const;
 
 /** Rejects if `work` has not settled within `ms`. The work itself is left to finish or fail on its own. */
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -82,10 +86,22 @@ export class Autosaver {
 		this.doc.off('update', this.onUpdate);
 		await this.current;
 		if (saveFirst && this.dirtySince !== null && this.saveOnStop && !this.conflicted) {
+			const retry = this.options.stopSaveRetry ?? DEFAULT_STOP_SAVE_RETRY;
 			try {
-				const outcome = await withTimeout(this.saveOnStop(), this.options.saveTimeoutMs);
-				if (outcome === 'saved') this.dirtySince = null;
-				else this.log(`[relay] save before close: ${outcome}`);
+				for (let attempt = 1; attempt <= retry.attempts; attempt++) {
+					const outcome = await withTimeout(this.saveOnStop(), this.options.saveTimeoutMs);
+					if (outcome === 'saved') {
+						this.dirtySince = null;
+						break;
+					}
+					// Only a busy or lost lease is worth waiting out; a stale ETag will not clear by itself.
+					const transient = outcome === 'lease-held' || outcome === 'lease-lost';
+					if (!transient || attempt === retry.attempts) {
+						this.log(`[relay] save before close: ${outcome}`);
+						break;
+					}
+					await new Promise((resolve) => setTimeout(resolve, retry.delayMs));
+				}
 			} catch (error) {
 				this.log(`[relay] save before close failed: ${error instanceof Error ? error.message : String(error)}`);
 			}

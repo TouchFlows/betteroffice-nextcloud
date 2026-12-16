@@ -308,6 +308,58 @@ test('afterStop runs once the final save has stored the room', async () => {
 	assert.equal(afterStops, 1);
 });
 
+const QUICK_STOP_RETRY = { attempts: 5, delayMs: 1 } as const;
+
+test('stop(true) retries a final save the lease refused, so the emptied room still gets its seed clear', async () => {
+	const doc = seededDoc();
+	const finalSave = scripted(['lease-held', 'lease-lost']);
+	let afterStops = 0;
+	const autosaver = new Autosaver(doc, scripted().save, { ...FAST, stopSaveRetry: QUICK_STOP_RETRY }, () => {}, finalSave.save, undefined, async () => {
+		afterStops += 1;
+	});
+	autosaver.start();
+	edit(doc);
+
+	await autosaver.stop(true);
+
+	assert.equal(finalSave.attempts, 3, 'two refusals, then the save that stores the room');
+	assert.equal(afterStops, 1, 'the clear runs once the save has stored the room');
+});
+
+test('stop(true) does not retry a final save into a stale ETag', async () => {
+	const doc = seededDoc();
+	const finalSave = scripted(['stale-etag']);
+	let afterStops = 0;
+	const autosaver = new Autosaver(doc, scripted().save, { ...FAST, stopSaveRetry: QUICK_STOP_RETRY }, () => {}, finalSave.save, undefined, async () => {
+		afterStops += 1;
+	});
+	autosaver.start();
+	edit(doc);
+
+	await autosaver.stop(true);
+
+	assert.equal(finalSave.attempts, 1);
+	assert.equal(afterStops, 0);
+});
+
+test('stop(true) gives up after its attempts when the lease never frees, and skips the clear', async () => {
+	const doc = seededDoc();
+	const finalSave = scripted(['lease-held', 'lease-held', 'lease-held']);
+	let afterStops = 0;
+	const logs: string[] = [];
+	const autosaver = new Autosaver(doc, scripted().save, { ...FAST, stopSaveRetry: { attempts: 3, delayMs: 1 } }, (message) => logs.push(message), finalSave.save, undefined, async () => {
+		afterStops += 1;
+	});
+	autosaver.start();
+	edit(doc);
+
+	await autosaver.stop(true);
+
+	assert.equal(finalSave.attempts, 3);
+	assert.equal(afterStops, 0, 'an unsaved edit keeps the stored base where it is');
+	assert.deepEqual(logs, ['[relay] save before close: lease-held']);
+});
+
 test('afterStop is skipped while an edit is still unsaved', async () => {
 	const doc = seededDoc();
 	let afterStops = 0;
