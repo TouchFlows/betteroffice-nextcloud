@@ -154,11 +154,13 @@ export class Autosaver {
 	private async attempt(): Promise<void> {
 		this.inFlight = true;
 		const editsAtStart = this.edits;
+		// Pairs each debounce or retry attempt's start line with its outcome. Saves run by stop or the editor's Save are not attempts and carry their own id in saveRun.
+		const attemptId = randomUUID().slice(0, 8);
 		let next: number | null = null;
 		try {
-			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt start edits=${editsAtStart}`);
+			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt ${attemptId} start edits=${editsAtStart}`);
 			const outcome = await withTimeout(this.save(), this.options.saveTimeoutMs);
-			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt outcome=${outcome}`);
+			if (diagnosticsEnabled()) this.log(`[relay-diag] autosave attempt ${attemptId} outcome=${outcome}`);
 			if (outcome === 'stale-etag') {
 				// The file changed outside the room (PLAN.md §9.5). Retrying cannot succeed
 				// until a person decides what to do, so autosave stops and the state is kept.
