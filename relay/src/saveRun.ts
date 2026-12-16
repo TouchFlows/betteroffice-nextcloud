@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import * as Y from 'yjs';
 import { signSaveLease } from './leaseToken.js';
 import type { CollaborationTokenClaims } from './token.js';
@@ -148,32 +149,33 @@ export interface SaveRunOptions extends SaveTarget {
  * whatever the outcome.
  */
 export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
+	const saveId = randomUUID().slice(0, 8);
 	const { roomId, fileId, actingUser, holder, doc, lease, gateway, secret, ttlSeconds } = options;
 	const target = { roomId, fileId, actingUser };
 	const fence = await lease.acquire(holder, ttlSeconds);
 	if (fence === null) return 'lease-held';
-	diagnostic(`room ${roomId}: acquired fence=${fence} holder=${holder}`);
+	diagnostic(`save ${saveId} room ${roomId}: acquired fence=${fence} holder=${holder}`);
 	try {
 		const original = await gateway.readOriginal(target);
-		diagnostic(`room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
+		diagnostic(`save ${saveId} room ${roomId}: read original bytes=${original.bytes.length} etag=${original.etag}`);
 		const template = options.base ? await options.base.resolveBase(original.bytes) : original.bytes;
 		const bytes = await serializeRoom(doc, template);
-		diagnostic(`room ${roomId}: serialized bytes=${bytes.length}`);
+		diagnostic(`save ${saveId} room ${roomId}: serialized bytes=${bytes.length}`);
 		const current = await lease.isCurrent(holder, fence);
-		diagnostic(`room ${roomId}: isCurrent=${current} fence=${fence}`);
+		diagnostic(`save ${saveId} room ${roomId}: isCurrent=${current} fence=${fence}`);
 		if (!current) {
-			if (diagnosticsEnabled()) diagnostic(`room ${roomId}: lease-lost holder=${holder} fence=${fence} row=${await lease.describe()}`);
+			if (diagnosticsEnabled()) diagnostic(`save ${saveId} room ${roomId}: lease-lost holder=${holder} fence=${fence} row=${await lease.describe()}`);
 			return 'lease-lost';
 		}
 
 		const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
 		const leaseToken = signSaveLease({ roomId, holder, fence, exp }, secret);
 		try {
-			diagnostic(`room ${roomId}: writeDocument start`);
+			diagnostic(`save ${saveId} room ${roomId}: writeDocument start`);
 			await gateway.writeDocument({ ...target, bytes, expectedEtag: original.etag, leaseToken });
-			diagnostic(`room ${roomId}: writeDocument done`);
+			diagnostic(`save ${saveId} room ${roomId}: writeDocument done`);
 		} catch (error) {
-			diagnostic(`room ${roomId}: writeDocument threw ${error instanceof Error ? error.name : String(error)}: ${error instanceof Error ? error.message : ''}`);
+			diagnostic(`save ${saveId} room ${roomId}: writeDocument threw ${error instanceof Error ? error.name : String(error)}: ${error instanceof Error ? error.message : ''}`);
 			if (error instanceof StaleEtagError) return 'stale-etag';
 			if (error instanceof LeaseRefusedError) return 'lease-lost';
 			throw error;
@@ -183,11 +185,11 @@ export async function saveRoom(options: SaveRunOptions): Promise<SaveOutcome> {
 		if (!(await lease.recordSave(fence))) {
 			throw new Error(`room ${roomId}: save under fence ${fence} reached the file but was not recorded`);
 		}
-		diagnostic(`room ${roomId}: recorded fence=${fence}`);
+		diagnostic(`save ${saveId} room ${roomId}: recorded fence=${fence}`);
 		options.onSaved?.(bytes);
 		return 'saved';
 	} finally {
 		await lease.release(holder, fence);
-		diagnostic(`room ${roomId}: released fence=${fence}`);
+		diagnostic(`save ${saveId} room ${roomId}: released fence=${fence}`);
 	}
 }

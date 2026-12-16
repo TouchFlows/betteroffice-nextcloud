@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as Y from 'yjs';
 import { Autosaver, type AutosaveOptions } from '../src/autosave.js';
+import { setBrowserDiagnostics } from '../src/diagnostics.js';
 import type { LiveSaveOutcome } from '../src/saveRun.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,7 +42,7 @@ test('a burst of edits is saved once, after the debounce', async () => {
 		await sleep(120);
 		assert.equal(save.attempts, 1);
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -60,7 +61,7 @@ test('edits that never go quiet are still saved within the maximum interval', as
 		await sleep(80);
 		assert.ok(save.attempts >= 2, 'the edits after the first save were saved too');
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -72,7 +73,7 @@ test('nothing is saved while nothing has changed', async () => {
 		await sleep(100);
 		assert.equal(save.attempts, 0);
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -88,7 +89,7 @@ test('a refused save is retried, and the edit is clean once a retry succeeds', a
 		await sleep(150);
 		assert.equal(save.attempts, 2, 'a clean document is not saved again');
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -105,7 +106,7 @@ test('retries stop after the limit and resume on the next edit', async () => {
 		await sleep(100);
 		assert.equal(save.attempts, 4, 'a new edit starts a fresh attempt');
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -130,7 +131,7 @@ test('a thrown save error is logged and retried', async () => {
 		assert.equal(attempts, 2);
 		assert.ok(logged.some((message) => message.includes('database unavailable')));
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -218,7 +219,7 @@ test('a stale ETag stops autosave, reports the conflict once, and makes no furth
 		assert.equal(save.attempts, 1, 'edits after a conflict do not schedule another save');
 		assert.deepEqual(conflicts, ['conflict']);
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -255,7 +256,7 @@ test('a save that never finishes is abandoned after the timeout, logged, and ret
 		assert.equal(attempts, 2);
 		assert.ok(logged.some((message) => message.includes('did not finish within 50 ms')));
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -288,7 +289,7 @@ test('the seed arriving in an empty room is not an edit, so nothing is saved', a
 		await sleep(120);
 		assert.equal(save.attempts, 0);
 	} finally {
-		autosaver.stop();
+		await autosaver.stop();
 	}
 });
 
@@ -397,3 +398,27 @@ test('saveNow that finds the file changed outside the room reports it and stops 
 	assert.equal(save.attempts, 1, 'a conflicted room waits for a decision instead of saving again');
 });
 
+
+test('each autosave attempt logs its start and outcome under one id, so overlapping saves can be told apart', async () => {
+	setBrowserDiagnostics(true);
+	try {
+		const doc = seededDoc();
+		const logs: string[] = [];
+		const autosaver = new Autosaver(doc, scripted(['lease-held']).save, FAST, (message) => logs.push(message));
+		autosaver.start();
+		edit(doc);
+		await sleep(120);
+		edit(doc);
+		await sleep(120);
+		await autosaver.stop();
+
+		const attemptLines = logs.filter((line) => line.includes('autosave attempt'));
+		const ids = [...new Set(attemptLines.map((line) => line.match(/attempt ([0-9a-f]{8}) /)?.[1]))];
+		assert.ok(ids.length >= 2, 'the refused save and its retry are separate attempts');
+		for (const id of ids) {
+			assert.equal(attemptLines.filter((line) => line.includes(`attempt ${id} `)).length, 2, 'each id has a start and an outcome');
+		}
+	} finally {
+		setBrowserDiagnostics(null);
+	}
+});
