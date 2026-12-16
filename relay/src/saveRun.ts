@@ -67,7 +67,7 @@ export class LeaseRefusedError extends Error {}
 
 export type SaveOutcome = 'saved' | 'lease-held' | 'lease-lost' | 'stale-etag';
 
-export type SeedOutcome = 'cleared' | 'lease-held' | 'lease-lost';
+export type SeedOutcome = 'cleared' | 'lease-held' | 'lease-lost' | 'room-active';
 
 /**
  * Once the room is empty and its file was saved, the app's seed for the file
@@ -102,6 +102,26 @@ export async function clearRoomSeed(options: {
 	} finally {
 		await lease.release(holder, fence);
 	}
+}
+
+/**
+ * Retries a seed clear that another holder's lease blocked or that lost its lease,
+ * so an emptied room does not keep a stale seed because one attempt was unlucky.
+ * `stillEmpty` is checked before every attempt: once a joiner is back in the room,
+ * the seed is no longer the room's to clear, and the retry stops with 'room-active'.
+ */
+export async function clearRoomSeedWithRetry(
+	options: Parameters<typeof clearRoomSeed>[0],
+	retry: { attempts: number; delayMs: number; sleep: (ms: number) => Promise<void>; stillEmpty: () => boolean },
+): Promise<SeedOutcome> {
+	let outcome: SeedOutcome = 'lease-held';
+	for (let attempt = 1; attempt <= retry.attempts; attempt++) {
+		if (!retry.stillEmpty()) return 'room-active';
+		outcome = await clearRoomSeed(options);
+		if (outcome === 'cleared') return outcome;
+		if (attempt < retry.attempts) await retry.sleep(retry.delayMs);
+	}
+	return outcome;
 }
 
 export interface SaveRunOptions extends SaveTarget {

@@ -7,8 +7,11 @@ import { diagnostic, diagnosticsEnabled } from './diagnostics.js';
 import { HttpDocumentGateway } from './saveGateway.js';
 import { SaveLeaseStore } from './saveLease.js';
 import { RoomStore } from './store.js';
-import { clearRoomSeed, saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
+import { clearRoomSeedWithRetry, saveAs, saveLiveRoom, type LiveSaveOutcome, type SaveDeps } from './saveRun.js';
 import { collaborationBaseFor } from './saveWorker.js';
+
+/** How often an emptied room retries its seed clear when the save lease is busy or lost. */
+export const SEED_CLEAR_RETRY = { attempts: 5, delayMs: 2_000 } as const;
 
 /** One holder per process: a restart is a new holder, and the old process's lease simply expires. */
 const HOLDER = `relay-${randomUUID()}`;
@@ -243,8 +246,15 @@ export function attachAutosave(room: Room, pool: Pool, config: SaveConfig): Auto
 			// Live rooms keep their seed, so a joiner opens the base they were built from; only an empty room clears it.
 			const target = room.lastWriterTarget;
 			if (!target) return;
-			const outcome = await clearRoomSeed({ ...target, ...deps, holder: deps.holder });
-			if (outcome !== 'cleared') console.warn(`[relay] room ${room.id}: session seed not cleared (${outcome}); the next opener may refuse the file`);
+			const outcome = await clearRoomSeedWithRetry(
+				{ ...target, ...deps, holder: deps.holder },
+				{
+					...SEED_CLEAR_RETRY,
+					sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+					stillEmpty: () => room.isEmpty,
+				},
+			);
+			if (outcome !== 'cleared' && outcome !== 'room-active') console.warn(`[relay] room ${room.id}: session seed not cleared (${outcome}); the next opener may refuse the file`);
 		},
 	);
 	if (room.conflicted) autosaver.startConflicted();
