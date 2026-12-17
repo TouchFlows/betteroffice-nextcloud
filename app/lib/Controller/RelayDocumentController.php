@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Controller;
 
 use OCA\BetterOffice\Service\FileAccessDeniedException;
+use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileNotFoundException;
 use OCA\BetterOffice\Service\FileTooLargeException;
 use OCA\BetterOffice\Service\RelayRequestException;
+use OCA\BetterOffice\Service\RequestBodyReader;
 use OCA\BetterOffice\Service\RelaySaveService;
 use OCA\BetterOffice\Service\RelayTokenException;
 use OCA\BetterOffice\Service\RelayTokenService;
@@ -87,7 +89,11 @@ class RelayDocumentController extends Controller {
 			return new JSONResponse(['reason' => $error->reason], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$content = file_get_contents('php://input');
+		try {
+			$content = RequestBodyReader::readUpTo(fopen('php://input', 'rb'), FileAccessService::MAX_FILE_SIZE_BYTES);
+		} catch (FileTooLargeException) {
+			return new JSONResponse(['reason' => 'file-too-large'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
+		}
 		if ($content === false) {
 			return new JSONResponse(['reason' => 'unreadable-body'], Http::STATUS_BAD_REQUEST);
 		}
