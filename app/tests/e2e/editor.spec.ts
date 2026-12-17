@@ -50,3 +50,17 @@ test('a conflicting save surfaces the conflict message instead of overwriting', 
 
 	await expect(page.locator('.betteroffice-save-status--conflict')).toBeVisible({ timeout: 15_000 });
 });
+
+test.describe('editor colour theme', () => {
+	test.use({ colorScheme: 'dark' });
+
+	test('the toolbar stays light when the browser prefers dark, matching the light page', async ({ page }) => {
+		await loadEditorPage(page, '/?fileId=1&fileName=demo.docx', async () => {
+			await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible({ timeout: 15_000 });
+		});
+
+		// The library follows `prefers-color-scheme` unless told otherwise, and then styles the
+		// toolbar dark on a page the app keeps light.
+		await expect(page.locator('.oox-root').first()).not.toHaveClass(/\bdark\b/);
+	});
+});
