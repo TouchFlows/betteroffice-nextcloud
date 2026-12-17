@@ -238,4 +238,10 @@ class RoomServiceTest extends TestCase {
 		$this->expectException(\RuntimeException::class);
 		$this->service->resolveSeed($session, 'my-seed-bytes');
 	}
+
+	#[AllowMockObjectsWithoutExpectations]
+	public function testMaxSeedBytesIsTheFloorForSmallFilesAndEightTimesTheFileForLargeOnes(): void {
+		self::assertSame(RoomService::MIN_SEED_BYTES, RoomService::maxSeedBytes(4_275));
+		self::assertSame(8 * 10_000_000, RoomService::maxSeedBytes(10_000_000));
+	}
 }

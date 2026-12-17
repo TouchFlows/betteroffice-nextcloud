@@ -117,6 +117,9 @@ class CollaborationController extends Controller {
 		if ($offeredSeed === false || $offeredSeed === '') {
 			return new JSONResponse(['message' => 'A non-empty seed body is required'], Http::STATUS_BAD_REQUEST);
 		}
+		if (strlen($offeredSeed) > RoomService::maxSeedBytes($file->getSize())) {
+			return new JSONResponse(['message' => 'The seed is too large for this file'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
+		}
 
 		$session = $this->rooms->resolveSession($fileId, FileAccessService::formatForMimeType($file->getMimeType()), $file->getEtag());
 		$seed = $this->rooms->resolveSeed($session, $offeredSeed);
