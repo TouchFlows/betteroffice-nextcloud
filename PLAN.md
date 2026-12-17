@@ -1196,7 +1196,10 @@ Status (2026-12-17):
 - Performance, save path (stub Nextcloud, 40 ms read, 80 ms write, one room): 1, 5 and 20 concurrent saves each gave one stored write and no double writes. Refused saves (`lease-held`) are not queued; they wait for the autosave back-off.
 - Backup and restore: a dump of the live relay database restored into a scratch database with matching row counts in all six tables (2026-12-16). Not yet tested: the relay running on the restored data, the Nextcloud side, or a dump taken under write load.
 - Monitoring: the relay has health and ready endpoints. No external monitoring or alerting is in place.
-- Not started: security audit, upgrade and rollback, compatibility testing, App Store validation.
+- Security, dependencies (2026-12-17): npm audit for the relay and the app, and composer audit for the app (dev packages, which are all of them), found no advisories. No upgrades were needed.
+- Security, code review (2026-12-17): the relay save, clear and source endpoints verify the lease token (constant-time HMAC, expiry), check the file id and purpose, derive the room from the file and session, and enforce the fence. Conflict resolution and settings are checked. Not yet reviewed: the relay's read-only role on the WebSocket, `DocumentController`, and body size limits on document saves.
+- Security, seed (2026-12-17): a viewer may set a document's seed when none exists, by design (`CollaborationController::seed`, PLAN.md §8.2). The seed is generated in the browser and stored without a check against the file. Decisions: (a) the size of a seed is capped at the larger of 64 KiB and eight times the file's size (branch `app/seed-size-cap`); (b) server-side validation of seed content against the file is decided and not yet started. It needs the relay, which carries the format engines, to rebuild the seed from the file bytes at its etag and compare with the stored seed under an equality that survives re-serialisation. Until (b) is built, a viewer who seeds first is trusted to produce the room's base.
+- Not started: upgrade and rollback, compatibility testing, App Store validation.
 
 ## Phase 7 — Collabora retirement
 
