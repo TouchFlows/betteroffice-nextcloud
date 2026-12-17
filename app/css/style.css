@@ -128,3 +128,9 @@
 .betteroffice-settings-status--error {
 	color: var(--color-error, #c21818);
 }
+
+/* The editor library's toolbar buttons are filled near-black by default and only look right on hover.
+   Keep them transparent until hovered; an active toggle keeps its selected colour. */
+.oox-root .oox-toolbar-rail button:not(:hover):not([data-active=true]) {
+	background-color: transparent;
+}
