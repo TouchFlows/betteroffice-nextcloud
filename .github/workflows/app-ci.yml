@@ -24,8 +24,15 @@ jobs:
     name: PHP (lint, coding standard, unit tests)
     runs-on: ubuntu-latest
     strategy:
+      # One PHP version failing must not cancel the others: the result should
+      # say which versions are affected, not only which one failed first.
+      fail-fast: false
       matrix:
-        php-version: ['8.3', '8.4', '8.5']
+        # Supported Nextcloud 31–35 (app/appinfo/info.xml); the app itself
+        # needs PHP >= 8.3. Nextcloud 31 and 32 support PHP 8.1–8.4 and only
+        # Nextcloud 33+ adds 8.5, so 8.3 and 8.4 are the versions every
+        # supported Nextcloud runs — 8.5 is not a target of this app.
+        php-version: ['8.3', '8.4']
     steps:
       - uses: actions/checkout@v7
 

@@ -8,10 +8,10 @@ use OCA\BetterOffice\Service\RelayConfigService;
 use OCA\BetterOffice\Service\RelaySeedException;
 use OCA\BetterOffice\Service\RelaySeedService;
 use OCA\BetterOffice\Service\SharedSecretService;
-use OCP\IConfig;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\IConfig;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
