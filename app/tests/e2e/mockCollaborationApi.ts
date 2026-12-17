@@ -1,9 +1,10 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { DEFAULT_E2E_ROOM_ID, roomCookieValue } from './e2eRoom';
 import { roleCookieValue } from './e2eRole';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
-import { TEST_RELAY_ORIGIN, TEST_SHARED_SECRET } from './testRelay';
+import { TEST_RELAY_HTTP_URL, TEST_RELAY_ORIGIN, TEST_SHARED_SECRET } from './testRelay';
+import { documentBytesFor } from './mockDocumentApi';
 
 /**
  * Stands in for `CollaborationController` (app/lib/Controller/CollaborationController.php)
@@ -113,15 +114,6 @@ function issueToken(
 	return `${header}.${payload}.${signature}`;
 }
 
-function readBody(request: IncomingMessage): Promise<Buffer> {
-	return new Promise((resolve, reject) => {
-		const chunks: Buffer[] = [];
-		request.on('data', (chunk: Buffer) => chunks.push(chunk));
-		request.on('end', () => resolve(Buffer.concat(chunks)));
-		request.on('error', reject);
-	});
-}
-
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
 	response.statusCode = status;
 	response.setHeader('Content-Type', 'application/json');
@@ -138,6 +130,26 @@ export const roomSeeds = new Map<string, Buffer>();
 export function mockCollaborationApi(): Plugin {
 	const seeds = roomSeeds;
 	const tokenTtls = new Map<string, number>();
+
+	// As the app does: the room's seed is built once, by the relay, from the
+	// file's bytes, and every later opener gets that same seed.
+	const seedFor = async (room: string, fileId: number): Promise<Buffer | null> => {
+		const existing = seeds.get(room);
+		if (existing) return existing;
+		const bytes = documentBytesFor(room, fileId);
+		if (!bytes) return null;
+		const digest = createHash('sha256').update(bytes).digest('hex');
+		const signature = createHmac('sha256', TEST_SHARED_SECRET).update(`${room}\n${digest}`).digest('hex');
+		const relay = await fetch(`${TEST_RELAY_HTTP_URL}/seed/${encodeURIComponent(room)}`, {
+			method: 'POST',
+			headers: { 'x-betteroffice-seed-signature': signature },
+			body: new Uint8Array(bytes),
+		});
+		if (!relay.ok) return null;
+		const seed = Buffer.from(await relay.arrayBuffer());
+		seeds.set(room, seed);
+		return seed;
+	};
 
 	// Shared by the dev server and the preview server (see mockDocumentApi.ts).
 	const mount = (server: Pick<ViteDevServer, 'middlewares'>): void => {
@@ -181,21 +193,17 @@ export function mockCollaborationApi(): Plugin {
 			// Group 2 is the `/seed` suffix; group 1 is the file id, so it
 			// cannot decide which endpoint this is.
 			if (match[2]) {
-				if (request.method !== 'PUT') {
+				if (request.method !== 'POST') {
 					response.statusCode = 405;
 					response.end();
 					return;
 				}
 				const room = requestedRoom(request);
-				void readBody(request).then((offered) => {
-					if (offered.length === 0) {
-						sendJson(response, 400, { message: 'A non-empty seed body is required' });
+				void seedFor(room, Number(match[1])).then((seed) => {
+					if (seed === null) {
+						sendJson(response, 502, { message: 'The collaboration server could not prepare this file' });
 						return;
 					}
-					// Create-if-absent, per room: a later client's offer is
-					// discarded in favour of the one already on record.
-					const seed = seeds.get(room) ?? offered;
-					seeds.set(room, seed);
 					sendJson(response, 200, { seed: seed.toString('base64') });
 				});
 				return;

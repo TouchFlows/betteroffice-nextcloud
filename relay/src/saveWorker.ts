@@ -62,8 +62,8 @@ function initOnce(init: () => Promise<void>): () => Promise<void> {
 	};
 }
 
-const initXlsx = initOnce(() => initXlsxWasm());
-const initPptx = initOnce(() => initPptxWasm(readFileSync(PPTX_WASM)));
+export const initXlsx = initOnce(() => initXlsxWasm());
+export const initPptx = initOnce(() => initPptxWasm(readFileSync(PPTX_WASM)));
 
 async function serializeDocx(doc: Y.Doc, original: Uint8Array): Promise<Uint8Array> {
 	const session = await createYrsSession();

@@ -9,7 +9,6 @@ import { loadDocument, saveDocument, type LoadedDocument } from './documentApi';
 import { SaveStatusLine, type SaveStatus } from './saveStatus';
 import type { FormatEditorProps } from './XlsxEditorApp';
 import { CollaborationStatusBar, type CollaborationState } from './collaboration/CollaborationStatus';
-import { generatePptxSeed } from './collaboration/pptxSeed';
 import { pptxFontFaces } from './pptxFonts';
 import {
 	relaySocketUrl,
@@ -134,7 +133,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 		void (async () => {
 			try {
 				const resolved = await requestCollaborationSession(fileId);
-				const seed = await resolveInitialUpdate(fileId, resolved, () => generatePptxSeed(document.bytes, clientId));
+				const seed = await resolveInitialUpdate(fileId, resolved);
 				if (cancelled) return;
 				setSession(resolved);
 				initialTokenRef.current = { roomId: resolved.roomId, token: resolved.token };

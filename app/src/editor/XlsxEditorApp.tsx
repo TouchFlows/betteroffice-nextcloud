@@ -8,7 +8,6 @@ import { CollaborationProvider, createAsyncCollaborationReplica } from '@bettero
 import { loadDocument, saveDocument, type LoadedDocument } from './documentApi';
 import { SaveStatusLine, type SaveStatus } from './saveStatus';
 import { CollaborationStatusBar, type CollaborationState } from './collaboration/CollaborationStatus';
-import { generateXlsxSeed } from './collaboration/xlsxSeed';
 import {
 	relaySocketUrl,
 	requestCollaborationSession,
@@ -140,7 +139,7 @@ export function XlsxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 		void (async () => {
 			try {
 				const resolved = await requestCollaborationSession(fileId);
-				const seed = await resolveInitialUpdate(fileId, resolved, () => generateXlsxSeed(document.bytes, clientId));
+				const seed = await resolveInitialUpdate(fileId, resolved);
 				const base = await fetchRoomBase(relayUrl, resolved.roomId, resolved.token);
 				if (cancelled) return;
 				setSession(resolved);

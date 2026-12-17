@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Controller;
 
 use OCA\BetterOffice\Service\ConflictService;
+use OCA\BetterOffice\Service\DocumentService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
 use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileNotFoundException;
 use OCA\BetterOffice\Service\FileTooLargeException;
+use OCA\BetterOffice\Service\RelaySeedException;
+use OCA\BetterOffice\Service\RelaySeedService;
 use OCA\BetterOffice\Service\RoomService;
 use OCA\BetterOffice\Service\UnsupportedFileTypeException;
 use OCP\AppFramework\Controller;
@@ -88,21 +91,21 @@ class CollaborationController extends Controller {
 	}
 
 	/**
-	 * Atomic seed create-if-absent (§8.2 steps 4-6). Generating a seed
+	 * Atomic seed create-if-absent (§8.2 steps 4-6). The seed is built on the
+	 * relay from the file's own bytes, so no client supplies it. Building it
 	 * isn't an edit, so this doesn't require the write role `session()`
-	 * reports -- a read-only viewer may still be the first to open a
-	 * document that has never been seeded, and must be able to unblock
-	 * that, not just whoever has write access.
+	 * reports: a read-only viewer may be the first to open a document that
+	 * has never been seeded.
 	 */
 	#[NoAdminRequired]
-	public function seed(int $fileId): JSONResponse {
+	public function seed(int $fileId, DocumentService $documents, RelaySeedService $relaySeeds): JSONResponse {
 		$userId = $this->userSession->getUser()?->getUID();
 		if ($userId === null) {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
 		try {
-			$file = $this->fileAccess->getReadableFile($userId, $fileId);
+			$document = $documents->read($userId, $fileId);
 		} catch (FileNotFoundException) {
 			return new JSONResponse(['message' => 'File not found'], Http::STATUS_NOT_FOUND);
 		} catch (FileAccessDeniedException) {
@@ -113,16 +116,17 @@ class CollaborationController extends Controller {
 			return new JSONResponse(['message' => 'This file is too large to open'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
 		}
 
-		$offeredSeed = file_get_contents('php://input');
-		if ($offeredSeed === false || $offeredSeed === '') {
-			return new JSONResponse(['message' => 'A non-empty seed body is required'], Http::STATUS_BAD_REQUEST);
+		$session = $this->rooms->resolveSession($fileId, FileAccessService::formatForMimeType($document->mimeType), $document->etag);
+		if ($session->getSeed() === null) {
+			try {
+				$offeredSeed = $relaySeeds->build($session->getRoomId(), $document->content);
+			} catch (RelaySeedException) {
+				return new JSONResponse(['message' => 'The collaboration server could not prepare this file'], Http::STATUS_BAD_GATEWAY);
+			}
+			$seed = $this->rooms->resolveSeed($session, $offeredSeed);
+		} else {
+			$seed = $session->getSeed();
 		}
-		if (strlen($offeredSeed) > RoomService::maxSeedBytes($file->getSize())) {
-			return new JSONResponse(['message' => 'The seed is too large for this file'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
-		}
-
-		$session = $this->rooms->resolveSession($fileId, FileAccessService::formatForMimeType($file->getMimeType()), $file->getEtag());
-		$seed = $this->rooms->resolveSeed($session, $offeredSeed);
 
 		return new JSONResponse(['seed' => base64_encode($seed)]);
 	}

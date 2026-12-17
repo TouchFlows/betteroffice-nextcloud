@@ -57,6 +57,13 @@ const RELAY_SEED_PATH = /^\/index\.php\/apps\/betteroffice\/relay\/seed\/(\d+)$/
  * room (`fixtures.ts`) and each format its own file id, so a repeated,
  * parallel or other-format run can never inherit a saved document or ETag.
  */
+let currentDocument: ((room: string, fileId: number) => StoredDocument | undefined) | undefined;
+
+/** The bytes the mock currently serves for a room's file, for the relay's seed build (`mockCollaborationApi.ts`). */
+export function documentBytesFor(room: string, fileId: number): Buffer | undefined {
+	return currentDocument?.(room, fileId)?.bytes;
+}
+
 export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 	const fixtures = new Map<number, StoredDocument>(
 		samples.map((sample) => {
@@ -76,6 +83,7 @@ export function mockDocumentApi(samples: MockDocumentSample[]): Plugin {
 	const key = (room: string, fileId: number): string => `${room}:${fileId}`;
 	const current = (room: string, fileId: number): StoredDocument | undefined =>
 		saved.get(key(room, fileId)) ?? fixtures.get(fileId);
+	currentDocument = current;
 
 	// The relay's own calls into the app (`relay/src/saveGateway.ts`): a source
 	// read and a save under a lease. The relay names its room in the token, and

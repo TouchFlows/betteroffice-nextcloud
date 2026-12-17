@@ -72,39 +72,16 @@ export async function requestCollaborationSession(fileId: number): Promise<Colla
 }
 
 /**
- * Produces this format's room seed from the file bytes (see `docxSeed.ts`,
- * `pptxSeed.ts`): one engine per format, but one handshake for all of them.
+ * §8.2 steps 3-6: the room's seed is created once, on the server, from the
+ * file's own bytes. A client never generates one: seeding the same bytes under
+ * a different client id produces different CRDT state, so a client-built seed
+ * could diverge from the file. The server answers with the room's seed,
+ * whether this request created it or an earlier one did.
  */
-export type SeedGenerator = () => Promise<Uint8Array>;
-
-/**
- * §8.2 steps 3-6: the seed is created once per room, never independently per
- * client. Seeding the same source bytes under different client ids produces
- * *different* CRDT state (poc/RECONNAISSANCE.md §3), so a client that
- * generated its own seed for an already-seeded room would diverge forever.
- *
- * The seed itself is format-specific, so it arrives as `generateSeed`;
- * everything around it -- the room, the token, the create-if-absent offer --
- * is not, and the relay only ever sees opaque bytes.
- *
- * `PUT .../seed` is create-if-absent: it returns the caller's own bytes when
- * this client won the race, or the winner's bytes when it lost. Either way the
- * response is authoritative and is what this client opens the editor with.
- */
-export async function resolveInitialUpdate(
-	fileId: number,
-	session: CollaborationSession,
-	generateSeed: SeedGenerator,
-): Promise<Uint8Array> {
+export async function resolveInitialUpdate(fileId: number, session: CollaborationSession): Promise<Uint8Array> {
 	if (session.seed) return session.seed;
 
-	const offered = await generateSeed();
-
-	const { data } = await axios.put<{ seed?: unknown }>(
-		`${collaborationSessionUrl(fileId)}/seed`,
-		offered,
-		{ headers: { 'Content-Type': 'application/octet-stream' } },
-	);
+	const { data } = await axios.post<{ seed?: unknown }>(`${collaborationSessionUrl(fileId)}/seed`);
 
 	return assertSeed(data?.seed, 'seed');
 }
