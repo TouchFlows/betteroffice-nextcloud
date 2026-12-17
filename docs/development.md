@@ -2,7 +2,10 @@
 
 ## Prerequisites
 
-- PHP 8.3–8.5 (Nextcloud 35 requires at minimum 8.3), Composer 2.x
+- PHP 8.3–8.4, Composer 2.x. CI tests both versions: the supported Nextcloud
+  31–35 releases run PHP 8.3 and 8.4 (Nextcloud 31 and 32 cap at 8.4, and
+  Nextcloud 35 needs at least 8.3). The matrix follows Nextcloud's
+  requirements until Nextcloud changes them.
 - Node 22.18+, 24 or 26+ for the app (Vite 8 needs it); 20, 22 or 24 for
   the relay (see each `package.json`'s `engines` field)
 - A local Nextcloud 31–35 install to mount `app/` into, to test the actual
