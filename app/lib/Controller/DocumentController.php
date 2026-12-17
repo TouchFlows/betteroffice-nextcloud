@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Controller;
 
 use OCA\BetterOffice\Service\DocumentService;
-use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
+use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileNotFoundException;
 use OCA\BetterOffice\Service\FileTooLargeException;
 use OCA\BetterOffice\Service\RequestBodyReader;
