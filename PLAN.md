@@ -1190,6 +1190,14 @@ Implement:
 - Compatibility testing.
 - App Store validation.
 
+Status (2026-12-17):
+
+- Performance, room fan-out (local relay, test DB, 10 updates per editor): 5, 10 and 25 editors had no lost updates, p95 at most 36.2 ms at 5 editors and 12.8 ms at 25 editors. 50 editors, the room cap: 24,500 deliveries, none lost, p50 102 ms, p95 187 ms. The probe shares the relay's host, so part of the 50-editor latency may be the probe.
+- Performance, save path (stub Nextcloud, 40 ms read, 80 ms write, one room): 1, 5 and 20 concurrent saves each gave one stored write and no double writes. Refused saves (`lease-held`) are not queued; they wait for the autosave back-off.
+- Backup and restore: a dump of the live relay database restored into a scratch database with matching row counts in all six tables (2026-12-16). Not yet tested: the relay running on the restored data, the Nextcloud side, or a dump taken under write load.
+- Monitoring: the relay has health and ready endpoints. No external monitoring or alerting is in place.
+- Not started: security audit, upgrade and rollback, compatibility testing, App Store validation.
+
 ## Phase 7 — Collabora retirement
 
 Only after all acceptance tests pass and the owner explicitly approves:
