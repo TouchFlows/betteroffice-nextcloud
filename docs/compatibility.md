@@ -17,9 +17,12 @@ submission).
 
 ## PHP
 
-`>=8.3` (`app/composer.json`), matching Nextcloud 35's minimum. Nextcloud 35
-recommends 8.5; 8.3 is deprecated as of NC 35 and NC 37 may require 8.4+ —
-revisit this floor alongside the Nextcloud version bound.
+`>=8.3` (`app/composer.json`), matching Nextcloud 35's minimum. The CI
+matrix tests PHP 8.3 and 8.4: Nextcloud 31 and 32 support 8.1–8.4, only
+Nextcloud 33+ adds 8.5, so 8.3 and 8.4 are the versions every supported
+Nextcloud (31–35) runs. The matrix follows Nextcloud's requirements until
+Nextcloud changes them — revisit this floor alongside the Nextcloud version
+bound.
 
 ## Database
 
