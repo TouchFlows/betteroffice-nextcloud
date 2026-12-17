@@ -334,6 +334,7 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 			) : null}
 			<CollaborationStatusBar state={collaboration} participants={participants} />
 			<DocxEditor
+				colorMode="light"
 				ref={editorRef}
 				documentBuffer={documentBuffer}
 				documentName={fileName}
