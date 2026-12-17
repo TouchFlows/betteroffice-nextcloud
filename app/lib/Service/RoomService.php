@@ -21,17 +21,6 @@ use OCP\IConfig;
 class RoomService {
 	private const TOKEN_TTL_SECONDS = 300;
 
-	/**
-	 * Bounds a client-generated seed. The seed is stored as given, so without a bound any reader could
-	 * store an arbitrarily large blob in the session table. The bound is a ceiling, not a measured ratio.
-	 */
-	public const MIN_SEED_BYTES = 64 * 1024;
-	public const SEED_TO_FILE_RATIO = 8;
-
-	public static function maxSeedBytes(int $fileBytes): int {
-		return max(self::MIN_SEED_BYTES, $fileBytes * self::SEED_TO_FILE_RATIO);
-	}
-
 	public function __construct(
 		private SessionMapper $sessions,
 		private SharedSecretService $secret,

@@ -9,6 +9,7 @@
 export const TEST_RELAY_PORT = 8788;
 export const TEST_RELAY_ORIGIN = 'http://localhost:5184';
 export const TEST_RELAY_URL = `ws://127.0.0.1:${TEST_RELAY_PORT}`;
+export const TEST_RELAY_HTTP_URL = `http://127.0.0.1:${TEST_RELAY_PORT}`;
 export const TEST_SHARED_SECRET = 'e2e-only-collaboration-secret';
 
 /**
