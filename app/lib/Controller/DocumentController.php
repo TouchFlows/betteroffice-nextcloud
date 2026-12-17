@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace OCA\BetterOffice\Controller;
 
 use OCA\BetterOffice\Service\DocumentService;
+use OCA\BetterOffice\Service\FileAccessService;
 use OCA\BetterOffice\Service\FileAccessDeniedException;
 use OCA\BetterOffice\Service\FileNotFoundException;
 use OCA\BetterOffice\Service\FileTooLargeException;
+use OCA\BetterOffice\Service\RequestBodyReader;
 use OCA\BetterOffice\Service\StaleEtagException;
 use OCA\BetterOffice\Service\UnsupportedFileTypeException;
 use OCP\AppFramework\Controller;
@@ -66,7 +68,11 @@ class DocumentController extends Controller {
 			return new JSONResponse(['message' => 'If-Match header is required'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$content = file_get_contents('php://input');
+		try {
+			$content = RequestBodyReader::readUpTo(fopen('php://input', 'rb'), FileAccessService::MAX_FILE_SIZE_BYTES);
+		} catch (FileTooLargeException) {
+			return new JSONResponse(['message' => 'File too large'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
+		}
 		if ($content === false) {
 			return new JSONResponse(['message' => 'Could not read request body'], Http::STATUS_BAD_REQUEST);
 		}
