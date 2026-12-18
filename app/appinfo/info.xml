@@ -4,10 +4,10 @@
 	<id>betteroffice</id>
 	<name>BetterOffice</name>
 	<summary>Edit and collaborate on DOCX, XLSX and PPTX files natively in Nextcloud</summary>
-	<description><![CDATA[Native DOCX, XLSX and PPTX editing inside Nextcloud Files, with mandatory
-real-time collaboration, backed by BetterOffice's WebAssembly editors and a
-self-hosted collaboration relay. No Collabora, no ONLYOFFICE, no external
-document service, and your files never leave your Nextcloud instance.]]></description>
+	<description><![CDATA[Edit DOCX, XLSX and PPTX files natively in Nextcloud Files, using BetterOffice's WebAssembly editors.
+Documents are opened and saved through your Nextcloud instance, with conflict detection when a file changed elsewhere.
+Live collaboration is optional: it needs the BetterOffice collaboration relay, which you host alongside Nextcloud.
+Without a relay, files open, edit and save as usual, and collaboration is unavailable.]]></description>
 	<version>0.2.3</version>
 	<licence>Apache-2.0</licence>
 	<author mail="noreply@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>

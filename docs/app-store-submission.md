@@ -10,17 +10,18 @@ here now only to track what will be needed, per §8:
       schema, 2026-12-18: `xmllint --noout --schema <(curl -s https://apps.nextcloud.com/schema/apps/info.xsd) app/appinfo/info.xml`
       exited 0). Re-validate before every submission.
 - [ ] Correct app versioning (independent from the relay's — §2.1)
-- [ ] Supported Nextcloud version declarations tested, not just declared
-      (`docs/compatibility.md`)
+- [x] Supported Nextcloud version declarations tested, not just declared, for
+      the server routes (31–35, smoke test 2026-12-18; `docs/compatibility.md`).
+      Editors in a browser and upgrades between versions are not yet tested.
 - [ ] App Store-compatible release archive, built reproducibly, with
       `vendor/` and `js/` bundled (neither is committed to this repo — see
       `.gitignore` — both must exist in the release artifact)
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app betteroffice`
       on the live host (2026-12-18) reports "App signature not found".
-- [ ] Screenshots, description, feature list
-- [ ] Installation/configuration/upgrade instructions (this repo's
-      `docs/installation.md` and `docs/configuration.md`, once they have
-      real content)
+- [ ] Screenshots (none yet). Description and feature list drafted in `docs/app-store-listing.md`.
+- [x] Installation/configuration/upgrade instructions drafted (`docs/installation.md`,
+      `docs/configuration.md`, `docs/upgrade-and-rollback.md`). Install steps from the
+      store listing are not yet run.
 - [ ] Compatibility information
 - [ ] Licence information (Apache-2.0 — already correct in `info.xml` and
       confirmed valid against the current schema's `<licence>` enum)
