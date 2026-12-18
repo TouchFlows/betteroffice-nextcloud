@@ -25,6 +25,16 @@ Live collaboration is optional: it needs the BetterOffice collaboration relay,
 which you host alongside Nextcloud. Without a relay, files open, edit and save
 as usual, and collaboration is unavailable.
 
+## Screenshots
+
+Captured on a local Nextcloud 35.0.3 test instance with the sample files in `poc/sample-files/`:
+
+- `docs/store-screenshots/01-docx-editor.png`: DOCX editor, light toolbar.
+- `docs/store-screenshots/02-xlsx-editor.png`: XLSX editor with a chart.
+- `docs/store-screenshots/03-pptx-editor.png`: PPTX editor.
+
+The store reads screenshots from public URLs listed in `info.xml`. These files are not yet hosted anywhere, so no `<screenshot>` entries are added.
+
 ## Features
 
 Only features covered by tests or by the compatibility runs are listed.
@@ -54,7 +64,6 @@ Apache-2.0
 
 ## Not ready yet
 
-- **Screenshots:** none exist for the store. They need to be taken from a real install.
-- **Author contact:** `info.xml` lists `noreply@touchflows.com`. Confirm the address before publication.
+- **Screenshot hosting:** the three screenshots are in the repository, but the store needs public URLs for them.
 - **Signing:** the app is not signed (see [app store submission](app-store-submission.md)).
 - **Store approval:** do not claim the app is available in the store until the listing is approved and public (PLAN.md §17).

@@ -10,7 +10,7 @@ Live collaboration is optional: it needs the BetterOffice collaboration relay, w
 Without a relay, files open, edit and save as usual, and collaboration is unavailable.]]></description>
 	<version>0.2.3</version>
 	<licence>Apache-2.0</licence>
-	<author mail="noreply@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>
+	<author mail="betteroffice@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>
 	<namespace>BetterOffice</namespace>
 	<category>office</category>
 	<category>files</category>
