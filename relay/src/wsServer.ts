@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Pool } from 'mariadb';
 import type { RelayServerConfig } from './config.js';
-import { parseDiagnosticsControl, setBrowserDiagnostics } from './diagnostics.js';
+import { applyBrowserDiagnosticsControl } from './diagnostics.js';
 import { RoomRegistry } from './roomRegistry.js';
 import { TokenBucket } from './rateLimit.js';
 import type { Room, RoomParticipant } from './room.js';
@@ -148,14 +148,15 @@ export function attachCollaborationServer(
 		const processOne = (data: Buffer, isBinary: boolean): void => {
 			if (!isBinary) {
 				// The only text frame is the browser's diagnostics switch (transport.ts). It is
-				// not an edit, so either role may send it.
-				const diagnosticsOn = parseDiagnosticsControl(data);
-				if (diagnosticsOn === null) {
+				// not an edit, so either role may send it; only a writer's frame takes effect.
+				const outcome = applyBrowserDiagnosticsControl(participant.role, data);
+				if (outcome === 'malformed') {
 					socket.close(1003, 'Binary frames only');
 					return;
 				}
-				setBrowserDiagnostics(diagnosticsOn);
-				console.error(`[relay] save diagnostics ${diagnosticsOn ? 'on' : 'off'}, switched from the browser in room ${roomId}`);
+				if (outcome === 'applied') {
+					console.error(`[relay] save diagnostics switched from the browser in room ${roomId}`);
+				}
 				return;
 			}
 			if (rejectFrame(socket, roomId, participant.role, data) === false) return;

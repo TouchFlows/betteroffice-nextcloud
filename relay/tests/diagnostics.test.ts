@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
-import { diagnostic, diagnosticsEnabled, parseDiagnosticsControl, setBrowserDiagnostics } from '../src/diagnostics.js';
+import { applyBrowserDiagnosticsControl, diagnostic, diagnosticsEnabled, parseDiagnosticsControl, setBrowserDiagnostics } from '../src/diagnostics.js';
 
 afterEach(() => setBrowserDiagnostics(null));
 
@@ -47,4 +47,21 @@ test('only a well-formed diagnostics control frame is read as a switch', () => {
 	assert.equal(parseDiagnosticsControl(Buffer.from('{"type":"other","enabled":true}')), null);
 	assert.equal(parseDiagnosticsControl(Buffer.from('not json')), null);
 	assert.equal(parseDiagnosticsControl(Buffer.from('null')), null);
+});
+
+test('a writer can switch the browser diagnostics on and off', () => {
+	assert.equal(applyBrowserDiagnosticsControl('write', Buffer.from('{"type":"diagnostics","enabled":true}')), 'applied');
+	assert.equal(diagnosticsEnabled({}), true);
+	assert.equal(applyBrowserDiagnosticsControl('write', Buffer.from('{"type":"diagnostics","enabled":false}')), 'applied');
+	assert.equal(diagnosticsEnabled({}), false);
+});
+
+test('a read-only viewer cannot switch the process-wide diagnostics on', () => {
+	assert.equal(applyBrowserDiagnosticsControl('read', Buffer.from('{"type":"diagnostics","enabled":true}')), 'ignored');
+	assert.equal(diagnosticsEnabled({}), false);
+});
+
+test('a malformed diagnostics frame is reported, not applied', () => {
+	assert.equal(applyBrowserDiagnosticsControl('write', Buffer.from('not json')), 'malformed');
+	assert.equal(diagnosticsEnabled({}), false);
 });

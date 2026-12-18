@@ -31,3 +31,17 @@ export function parseDiagnosticsControl(data: Buffer): boolean | null {
 	const { type, enabled } = parsed as { type?: unknown; enabled?: unknown };
 	return type === 'diagnostics' && typeof enabled === 'boolean' ? enabled : null;
 }
+
+/**
+ * Applies a text frame from a participant. The switch is process-wide, so only a writer may
+ * set it: a read-only viewer could otherwise turn save diagnostics on for every room. A
+ * read-only frame is dropped rather than closing the socket, the same as the SyncStep2 replies
+ * a viewer is refused.
+ */
+export function applyBrowserDiagnosticsControl(role: 'read' | 'write', data: Buffer): 'applied' | 'ignored' | 'malformed' {
+	const enabled = parseDiagnosticsControl(data);
+	if (enabled === null) return 'malformed';
+	if (role === 'read') return 'ignored';
+	setBrowserDiagnostics(enabled);
+	return 'applied';
+}
