@@ -11,9 +11,26 @@ value — re-check both bounds against the current schema
 PLAN.md §6.1 ("do not copy a fixed compatibility declaration from an earlier
 release").
 
-No declared Nextcloud version has been installed and tested yet (Phase 1).
-Testing each declared version is required before Phase 6/8 (App Store
-submission).
+Smoke-tested on 2026-12-18 against the official `nextcloud:31`–`nextcloud:35`
+images, each with MariaDB 11.8, the release build of the app (production
+Composer dependencies only), and the sample DOCX. For each version:
+
+| Nextcloud | PHP (image) | Install | `app:enable` | Migrations | Read `document/{id}` | Save with current ETag | Save with stale ETag | Error log lines |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 31.0.14 | 8.3.30 | ✓ | ✓ | 4 | 200 | 200 | 409 | 0 |
+| 32.0.15 | 8.3.38 | ✓ | ✓ | 4 | 200 | 200 | 409 | 0 |
+| 33.0.12 | 8.4.29 | ✓ | ✓ | 4 | 200 | 200 | 409 | 0 |
+| 34.0.7 | 8.5.14 | ✓ | ✓ | 4 | 200 | 200 | 409 | 0 |
+| 35.0.3 | 8.5.13 | ✓ | ✓ | 4 | 200 | 200 | 409 | 0 |
+
+The 35 row was run by hand; 31–34 used the same steps as a script. This is a
+smoke test of the server routes, not an editor test: it does not open the
+editors in a browser, collaborate, or upgrade from one Nextcloud version to
+another. The app's CI matrix runs PHP 8.3 and 8.4; the 8.5 rows are the image
+default, not something CI covers.
+
+Production runs Nextcloud 34.0.3 on PHP 8.4. The 34 image runs PHP 8.5, so
+the live PHP version was not the one tested for 34.
 
 ## PHP
 
