@@ -65,16 +65,15 @@ The app is files under `/var/www/nextcloud/apps/betteroffice` (owned by
 3. Install the new files with `nextcloud:www-data` ownership.
 4. Syntax-check the PHP files on the host with `php8.4 -l`.
 5. Reload PHP-FPM: `sudo systemctl reload php8.4-fpm`.
-6. Check the schema: app migrations are recorded in `nextcloud.oc_migrations`
-   with `app = 'betteroffice'`. Every migration in `app/lib/Migration/` must
-   appear there. If one is missing, the schema has not been upgraded, and
-   `occ upgrade` must run as the `nextcloud` user.
+6. Check the schema. Run `occ` as the `nextcloud` user. A sudo rule for that user does not exist, but `setpriv` under root works:
 
-**Open gap:** `occ` cannot be run as the `nextcloud` or `www-data` user on this
-host (no sudo rule). Schema upgrades therefore need a separate path. Until one
-exists, do not ship a change that adds an app migration without a way to run it.
+```
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
+```
 
-The live database had all four app migrations recorded on 2026-12-18.
+`needsDbUpgrade: false` means every app's schema is current. If it is `true`, run the same command with `upgrade` in place of `status`, after the backup in the steps above.
+
+On 2026-12-18 `occ status` reported `needsDbUpgrade: false`, and `oc_migrations` listed all four app migrations.
 
 The app's JavaScript and CSS are served with a six-month cache lifetime. After a
 front-end change, a browser may keep the old bundle until its site data is
@@ -96,5 +95,5 @@ code does not, the rollback is not complete.
 ## Not yet verified
 
 - A full rollback drill on the live host, covering both the relay and the app.
-- The app's schema upgrade path on the host (see the open gap above).
+- `occ upgrade` on the host has not been run; only `occ status` was checked.
 - The relay's migration path on the host: `dist/migrate.js` has not been run there.
