@@ -1,0 +1,99 @@
+# Upgrade and rollback
+
+Covers the Nextcloud app and the collaboration relay on one host. Deploys are
+manual: copy the built files to the host over SSH, as described below. There is
+no pipeline that does this for you (see PLAN.md §14).
+
+## Before any upgrade
+
+1. Back up the relay database and the app's database tables (see
+   `docs/backup-and-recovery.md`).
+2. Keep a copy of the files being replaced. The steps below write a tarball of
+   the current files before overwriting them.
+
+## Relay: upgrade
+
+The relay runs `dist/server.js` under systemd (`betteroffice-relay`), from
+`/opt/betteroffice-relay`.
+
+1. Build from the tagged commit: `npm run build` in `relay/`.
+2. Compare the new `dist/` with the host's `dist/` by checksum, so you know
+   exactly which files change.
+3. Back up the files that change to a tarball on the host.
+4. Install the new files, owned by `betteroffice-relay`.
+5. Check syntax: `node --check dist/<file>.js`.
+6. Restart: `sudo systemctl restart betteroffice-relay`.
+7. Confirm: `systemctl is-active betteroffice-relay` prints `active`, and
+   `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/ready` returns `200`.
+
+Do not copy `.env` (owned by `betteroffice-relay`, mode 600). It stays on the host.
+
+## Relay: database migrations
+
+Migrations are numbered SQL files in `relay/migrations/`. `npm run migrate`
+applies the pending ones, and `npm run migrate -- down` rolls back only the
+most recent one, if it has a `.down.sql` file (see `relay/migrations/README.md`).
+
+**Open gap:** `npm run migrate` runs through `tsx`, a dev dependency. The host
+installs production dependencies only (`npm ci --omit=dev`), so migrations
+cannot run there as they stand. Before the next schema change, decide how
+they run on the host: either run them from the staging copy with dev
+dependencies, or add a compiled migration entry point.
+
+Tested on the relay test database (2026-12-18):
+- `npm run migrate` applied `0001`–`0003`.
+- `npm run migrate -- down` removed `room_bases` (exit 0).
+- `npm run migrate` re-applied it (exit 0). `schema_migrations` listed all three.
+
+## Relay: rollback
+
+1. Stop the service: `sudo systemctl stop betteroffice-relay`.
+2. Restore the backed-up files from the tarball, for the files that changed.
+3. Start the service and run the `/ready` check above.
+4. If the upgrade included a migration, roll it back only if it has a
+   `.down.sql` and the migration's own header comment says that is safe. Otherwise
+   restore the pre-migration database backup.
+
+## App: upgrade
+
+The app is files under `/var/www/nextcloud/apps/betteroffice` (owned by
+`nextcloud:www-data`). Copy `lib/`, `appinfo/`, `js/` and `css/`.
+
+1. Build: `npm run build` in `app/`.
+2. Back up the files to be replaced, as a tarball on the host.
+3. Install the new files with `nextcloud:www-data` ownership.
+4. Syntax-check the PHP files on the host with `php8.4 -l`.
+5. Reload PHP-FPM: `sudo systemctl reload php8.4-fpm`.
+6. Check the schema: app migrations are recorded in `nextcloud.oc_migrations`
+   with `app = 'betteroffice'`. Every migration in `app/lib/Migration/` must
+   appear there. If one is missing, the schema has not been upgraded, and
+   `occ upgrade` must run as the `nextcloud` user.
+
+**Open gap:** `occ` cannot be run as the `nextcloud` or `www-data` user on this
+host (no sudo rule). Schema upgrades therefore need a separate path. Until one
+exists, do not ship a change that adds an app migration without a way to run it.
+
+The live database had all four app migrations recorded on 2026-12-18.
+
+The app's JavaScript and CSS are served with a six-month cache lifetime. After a
+front-end change, a browser may keep the old bundle until its site data is
+cleared. On 2026-12-17 a forced reload and then clearing the site's data did
+not change what the browser showed after a bundle deploy. The served URL's
+version parameter was not confirmed to change on release, so check it before
+relying on a reload.
+
+## App: rollback
+
+Nextcloud migrations are forward-only: there is no `down` for app migrations
+(see `app/lib/Migration/README.md`). A bad schema change is fixed by a new
+forward migration.
+
+For code, restore the tarball from the upgrade's backup step, then run
+`php8.4 -l` and reload PHP-FPM. If the reverted code uses a schema the old
+code does not, the rollback is not complete.
+
+## Not yet verified
+
+- A full rollback drill on the live host, covering both the relay and the app.
+- The app's schema upgrade path on the host (see the open gap above).
+- The relay's migration path on the host (see the open gap above).
