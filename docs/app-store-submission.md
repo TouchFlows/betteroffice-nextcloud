@@ -6,16 +6,17 @@ here now only to track what will be needed, per §8:
 
 ## Checklist (none of this is done)
 
-- [ ] Valid app metadata (`app/appinfo/info.xml` exists and currently
-      validates against the App Store schema — re-validate before every
-      submission: `xmllint --noout --schema <(curl -s https://apps.nextcloud.com/schema/apps/info.xsd) app/appinfo/info.xml`)
+- [x] Valid app metadata (`app/appinfo/info.xml` validates against the App Store
+      schema, 2026-12-18: `xmllint --noout --schema <(curl -s https://apps.nextcloud.com/schema/apps/info.xsd) app/appinfo/info.xml`
+      exited 0). Re-validate before every submission.
 - [ ] Correct app versioning (independent from the relay's — §2.1)
 - [ ] Supported Nextcloud version declarations tested, not just declared
       (`docs/compatibility.md`)
 - [ ] App Store-compatible release archive, built reproducibly, with
       `vendor/` and `js/` bundled (neither is committed to this repo — see
       `.gitignore` — both must exist in the release artifact)
-- [ ] Signing/integrity metadata
+- [ ] Signing/integrity metadata. Not present: `occ integrity:check-app betteroffice`
+      on the live host (2026-12-18) reports "App signature not found".
 - [ ] Screenshots, description, feature list
 - [ ] Installation/configuration/upgrade instructions (this repo's
       `docs/installation.md` and `docs/configuration.md`, once they have
@@ -29,7 +30,8 @@ here now only to track what will be needed, per §8:
       reflects a real deployment rather than "most of this is unbuilt")
 - [ ] Release notes
 - [ ] Official validation/linting tools run clean for the target Nextcloud
-      release
+      release. Not run: `occ app:check-code` needs Nextcloud's App Code Checker
+      app, which is not installed on the live host.
 - [ ] Packaged app installs and upgrades cleanly, with no dev dependencies,
       no secrets, no unsupported private Nextcloud APIs
 
