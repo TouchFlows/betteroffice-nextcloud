@@ -33,7 +33,13 @@ Captured on a local Nextcloud 35.0.3 test instance with the sample files in `poc
 - `docs/store-screenshots/02-xlsx-editor.png`: XLSX editor with a chart.
 - `docs/store-screenshots/03-pptx-editor.png`: PPTX editor.
 
-The store reads screenshots from public URLs listed in `info.xml`. These files are not yet hosted anywhere, so no `<screenshot>` entries are added.
+Hosted in the WordPress media library, and listed in `info.xml` as `<screenshot>` entries:
+
+- https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-01-docx-editor.png
+- https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-02-xlsx-editor.png
+- https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-03-pptx-editor.png
+
+If the media library changes, update both this list and `info.xml`.
 
 ## Features
 
@@ -64,6 +70,5 @@ Apache-2.0
 
 ## Not ready yet
 
-- **Screenshot hosting:** the three screenshots are in the repository, but the store needs public URLs for them.
 - **Signing:** the app is not signed (see [app store submission](app-store-submission.md)).
 - **Store approval:** do not claim the app is available in the store until the listing is approved and public (PLAN.md §17).
