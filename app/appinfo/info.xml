@@ -16,6 +16,9 @@ Without a relay, files open, edit and save as usual, and collaboration is unavai
 	<category>files</category>
 	<bugs>https://github.com/TouchFlows/betteroffice-nextcloud/issues</bugs>
 	<repository type="git">https://github.com/TouchFlows/betteroffice-nextcloud.git</repository>
+	<screenshot>https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-01-docx-editor.png</screenshot>
+	<screenshot>https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-02-xlsx-editor.png</screenshot>
+	<screenshot>https://www.touchflows.com/wp-content/uploads/2026/12/betteroffice-03-pptx-editor.png</screenshot>
 	<dependencies>
 		<php min-version="8.3"/>
 		<database min-version="10.6">mysql</database>
