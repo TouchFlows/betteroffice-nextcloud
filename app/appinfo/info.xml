@@ -8,7 +8,7 @@
 Documents are opened and saved through your Nextcloud instance, with conflict detection when a file changed elsewhere.
 Live collaboration is optional: it needs the BetterOffice collaboration relay, which you host alongside Nextcloud.
 Without a relay, files open, edit and save as usual, and collaboration is unavailable.]]></description>
-	<version>0.2.3</version>
+	<version>0.3.0</version>
 	<licence>Apache-2.0</licence>
 	<author mail="betteroffice@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>
 	<namespace>BetterOffice</namespace>

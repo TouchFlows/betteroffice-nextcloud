@@ -9,7 +9,11 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
+
+- `[app]` Edit Excel (XLSX) and PowerPoint (PPTX) files from Nextcloud Files, alongside the Word editor.
 
 - `[app]` `[relay]` A save conflict with the file is shown to the writers
   editing it, who choose to replace the document with the recovered copy or
