@@ -34,16 +34,17 @@ Migrations are numbered SQL files in `relay/migrations/`. `npm run migrate`
 applies the pending ones, and `npm run migrate -- down` rolls back only the
 most recent one, if it has a `.down.sql` file (see `relay/migrations/README.md`).
 
-**Open gap:** `npm run migrate` runs through `tsx`, a dev dependency. The host
-installs production dependencies only (`npm ci --omit=dev`), so migrations
-cannot run there as they stand. Before the next schema change, decide how
-they run on the host: either run them from the staging copy with dev
-dependencies, or add a compiled migration entry point.
+`npm run migrate` runs through `tsx`, a dev dependency that the host does not install. The build also emits `dist/migrate.js`, which runs with plain Node and is deployed with `dist/`. On the host, run it with the service's environment, never by printing `.env`:
 
-Tested on the relay test database (2026-12-18):
-- `npm run migrate` applied `0001`–`0003`.
-- `npm run migrate -- down` removed `room_bases` (exit 0).
-- `npm run migrate` re-applied it (exit 0). `schema_migrations` listed all three.
+```
+sudo -u betteroffice-relay sh -c 'set -a; . /opt/betteroffice-relay/.env; set +a; cd /opt/betteroffice-relay && /opt/node-22/bin/node dist/migrate.js'
+```
+
+`dist/migrate.js` with no argument applies pending migrations; `down` rolls back the latest. On 2026-12-18 the host's `dist/migrate.js` was checksum-identical to the local build, and `schema_migrations` listed 0001–0003. Not yet run on the host.
+
+Tested on the relay test database (2026-12-18), with `tsx` and with the compiled `dist/migrate.js` under Node v26 (the host runs Node 22; not yet tested there):
+- `npm run migrate` applied `0001`–`0003`; `down` removed `room_bases` (exit 0); re-running `up` re-applied it (exit 0).
+- `node dist/migrate.js` with nothing pending exited 0; `down` and `up` with the compiled script exited 0, and `room_bases` was back after `up`.
 
 ## Relay: rollback
 
@@ -96,4 +97,4 @@ code does not, the rollback is not complete.
 
 - A full rollback drill on the live host, covering both the relay and the app.
 - The app's schema upgrade path on the host (see the open gap above).
-- The relay's migration path on the host (see the open gap above).
+- The relay's migration path on the host: `dist/migrate.js` has not been run there.
