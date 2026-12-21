@@ -107,6 +107,14 @@ served from, for example `https://cloud.example.com`.
 3. With a relay, open the same document in two browsers. Edits should appear in
    both.
 
+## Web application firewall
+
+If the app runs behind Coraza with OWASP CRS and saves return `403`, use the
+example exclusions in [`waf/betteroffice-exclusions.conf.example`](waf/betteroffice-exclusions.conf.example).
+Replace the placeholder host, pick unused rule IDs, and check the WAF log after
+each change. Rule `9100001` disables the rule engine for one route, so replace it
+with specific rule removals once you know which rules fire.
+
 ## Upgrade and rollback
 
 See [upgrade and rollback](upgrade-and-rollback.md).
