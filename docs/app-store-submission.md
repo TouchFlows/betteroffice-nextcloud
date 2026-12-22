@@ -25,18 +25,17 @@ after requesting one.
       the `touchflows_betteroffice` ID (2026-12-22, exit 0).
       Re-validate before every submission:
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
-- [ ] Correct app versioning (independent from the relay's — §2.1). `info.xml` and
-      `CHANGELOG.md` say 0.3.0, but `app/package.json` still says 0.1.0, and
-      the repository has no release tag.
+- [x] App versioning, independent from the relay's (§2.1). `info.xml`,
+      `app/package.json` and `CHANGELOG.md` agree, and `app/scripts/package.sh`
+      refuses to build when they do not. The repository has no release tag yet.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
       browser on 35 only. Upgrades between versions are not yet tested.
-- [ ] App Store-compatible release archive, built reproducibly, with
-      `vendor/` and `js/` bundled (neither is committed to this repo — see
-      `.gitignore` — both must exist in the release artifact). `assets/` and the
-      generated files in `css/` are ignored too, and must also be included.
-      No packaging script or release workflow exists yet.
+- [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
+      source maps or development dependencies, and fails above the store's 30 MiB
+      download limit. It is close to that limit, so check it on every BetterOffice
+      upgrade.
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
       touchflows_betteroffice` (the renamed app ID) has not been run; under the
       old ID, `occ integrity:check-app betteroffice` on the live host
@@ -57,14 +56,11 @@ after requesting one.
 - [x] Source repository link (already in `info.xml`'s `<repository>`, pointing
       at `TouchFlows/betteroffice-nextcloud`)
 - [x] Support/issue-reporting links (`<bugs>`, already set to the new repo's issues)
-- [ ] Privacy and security documentation (`docs/security.md` still says most of
-      §13 is unbuilt. It is out of date: it lists signed collaboration tokens,
-      Origin validation and read-only enforcement as missing, while
-      `CHANGELOG.md` records them as built. Review it against the code, then
-      close what is really open. There is no privacy documentation.)
-- [ ] Release notes for the store. `CHANGELOG.md` has a 0.3.0 entry, but it sits
-      at the repository root, outside `app/`, and covers the app, the relay and
-      the repository together.
+- [x] Privacy and security documentation (`docs/privacy.md`, `docs/security.md`),
+      checked against the code on 2026-12-22. Open points are listed there; the
+      main one is that the relay keeps document content until it is deleted by hand.
+- [x] Release notes: `CHANGELOG.md` is included in the archive, where the store
+      reads the entry for the released version.
 - [ ] Official validation/linting tools run clean for the target Nextcloud
       release. Not run: `occ app:check-code` needs Nextcloud's App Code Checker
       app, which is not installed on the live host.

@@ -1,36 +1,55 @@
 # Security
 
-Status: most of PLAN.md §13 is unbuilt. This document tracks what's
-required, what exists, and what doesn't yet — it is not a claim that the
-relay or app are currently safe to expose. See [SECURITY.md](../SECURITY.md)
-at the repo root for how to report a vulnerability.
+Reviewed against the code on 2026-12-22. This lists what is enforced and what is
+not. It is not an independent audit. See [SECURITY.md](../SECURITY.md) at the
+repo root for how to report a vulnerability, and [privacy](privacy.md) for what
+is stored.
 
-## Required, not yet implemented
+## Enforced
 
-- HTTPS/WSS termination in front of both services (deployment concern, not
-  app/relay code — see `docs/installation.md` once it covers this).
-- Strict Origin validation on the relay's WebSocket upgrade. The Phase 0 PoC
-  relay (`poc/relay/`) uses a wildcard CORS header for local dev only; this
-  must never reach a real deployment.
-- Signed, short-lived collaboration tokens (§8.5): Nextcloud authenticates
-  the user, the app backend checks file permissions and issues a token, the
-  relay verifies it and authorises only the room it names. None of this
-  exists yet — the Phase 0 relay trusts any client that can reach it.
-- Read-only enforcement at the relay, not just the editor UI (§8.5: "The
-  relay must enforce permissions server-side").
-- Connection-attempt rate limits per user or per address. Frame rate is
-  limited per socket (`BETTEROFFICE_RELAY_FRAMES_PER_SECOND`, `..._FRAME_BURST`),
-  message size is capped at 16 MiB, and the per-user connection and per-room
-  participant caps are enforced at connect.
-- Protection against replayed expired tokens and room-ID enumeration.
-- Audit logging for saves and conflicts is implemented
-  (`RelaySaveService::audit()`): each save and each kept conflict copy is
-  dispatched as a Nextcloud `CriticalActionPerformedEvent` naming the acting
-  user, file, room and ETags. Entries reach a file only when Nextcloud's admin
-  audit log is enabled.
-- Dependency vulnerability monitoring (Dependabot is configured — see
-  `.github/dependabot.yml` — but review its findings, don't assume a green
-  Dependabot means nothing to fix).
+- **Authentication and permissions.** Nextcloud signs the user in. The app checks
+  that user's access to the file before it issues a collaboration token.
+- **Signed, short-lived tokens.** Tokens are HMAC-SHA256 signed, valid for five
+  minutes and bound to one room. The relay checks signature, expiry and room
+  before it admits a connection.
+- **Read-only access.** The relay closes a read-only connection that sends an
+  edit. This does not depend on the editor's interface.
+- **Origin.** The WebSocket endpoint accepts only the configured origin. The
+  relay's HTTP endpoints refuse a different origin, and always need a token or a
+  signature.
+- **Relay requests to the app.** They have no Nextcloud session, so they are
+  authorised by a signed, expiring request token, and writes also by a signed
+  save lease. The app checks the named user's access again on each one.
+- **Overwrites.** A save must match the file's current ETag. A stale save is
+  refused, and the relay's version is kept as a separate copy.
+- **Limits.** Files are limited to 50 MiB and frames to 16 MiB. Frame rate,
+  participants per room and connections per user are capped
+  ([configuration](configuration.md)).
+- **Room IDs** are keyed hashes, so they cannot be derived from a file ID.
+- **Administration.** Only administrators can change the relay URL or the secret.
+  Nextcloud stores the secret as a sensitive value.
+- **Audit log.** Each relay save and each kept conflict copy is reported to
+  Nextcloud's audit log, when it is enabled.
+- **Dependencies.** CI fails on a known vulnerability in a shipped dependency.
+
+## Not enforced
+
+- **Revoked access during a session.** Tokens are checked when a connection
+  opens. Someone who loses access to a file keeps receiving edits until they
+  disconnect. Saves are still refused for a user without write access.
+- **Token reuse.** A token can be used more than once until it expires. The relay
+  does not record token IDs.
+- **Connection attempts** are not rate limited per address. Do this in the proxy.
+- **Retention.** The relay keeps document content until an administrator deletes
+  it ([privacy](privacy.md)).
+
+## Required from the operator
+
+- Serve Nextcloud and the relay over HTTPS and WSS.
+- Give the relay its own database account, and keep its `.env` at mode `600`.
+- Treat the collaboration secret like a password. Anyone who has it can sign
+  requests as any user. If it leaks, regenerate it on the settings page and
+  update the relay.
 
 ## Known accepted gaps (Phase 0 finding, tracked here so they aren't lost)
 
@@ -84,21 +103,12 @@ rechecks `isReadable()`/`isUpdateable()` on every single request (nothing is
 cached across requests), satisfying "recheck permissions before every save"
 and "permission revocation must invalidate further writes" by construction.
 Save additionally requires a matching ETag (`If-Match` header) — a stale one
-refuses the write (§9.3) rather than overwriting, though the recoverable
-conflict copy §9.5 describes isn't built yet (Phase 5); today a conflict
-just refuses and tells the user, with no automatic recovery path.
-
-Still open: saving is still the single-editor path Phase 2 built. Every
-format now joins its file's room, so concurrent editors converge on the
-content, but two of them saving the same file race for it and only the ETag
-check keeps the later write from clobbering silently — the §9.2
-leader/fencing step is not built. Nor is there an
-authentication/authorisation boundary between the app and the relay yet
-(that's the whole "Required, not yet implemented" list above).
+refuses the write (§9.3) rather than overwriting.
 
 ## The relay's trust boundary
 
 The relay is an exposed public service by design (§13) and must never need
 direct access to Nextcloud's document storage or database (§5.2, §4.C). It
-receives only document-session metadata and the CRDT update stream — never
-file paths, user credentials, or Nextcloud's own database connection.
+receives a document's content to start a room and to save it, the edits, and the
+user's ID, display name and avatar URL — never file paths, user credentials, or
+Nextcloud's own database connection. Saves go through the app's own endpoints.

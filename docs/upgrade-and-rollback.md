@@ -155,9 +155,7 @@ Tested on the relay test database (2026-12-18), with `tsx` and with the compiled
 The app is files under `/var/www/nextcloud/apps/touchflows_betteroffice` (owned by
 `nextcloud:www-data`). Copy these runtime folders: `appinfo/`, `assets/`, `css/`, `dist/`, `img/`, `js/`, `lib/`, `templates/`, and `vendor/` (built with `composer install --no-dev`).
 Leaving one out breaks the app, not the server routes: without `templates/` the editor page returns 500 (`template file not found: template:editor`); without `dist/` the XLSX and PPTX editors fail to open (their WASM engines 404); without `assets/` the DOCX worker 404s.
-The live host also has an `l10n/` folder that is not in the repository; it was not checked against a build.
-
-1. Build: `npm run build` in `app/`.
+1. Build the archive: `app/scripts/package.sh` writes `app/build/touchflows_betteroffice-<version>.tar.gz` from the committed code.
 2. Back up the files to be replaced, as a tarball on the host.
 3. Install the new files with `nextcloud:www-data` ownership.
 4. Syntax-check the PHP files on the host with `php8.4 -l`.
@@ -167,6 +165,9 @@ The live host also has an `l10n/` folder that is not in the repository; it was n
 ```
 sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
+
+When the app's version number has changed, Nextcloud shows its update page to
+everyone until `occ upgrade` has run, so run it straight after copying the files.
 
 `needsDbUpgrade: false` means every app's schema is current. If it is `true`, run the same command with `upgrade` in place of `status`, after the backup in the steps above.
 
