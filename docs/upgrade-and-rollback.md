@@ -11,22 +11,24 @@ no pipeline that does this for you (see PLAN.md §14).
 2. Keep a copy of the files being replaced. The steps below write a tarball of
    the current files before overwriting them.
 
-## Migrating from the old app ID (`betteroffice`)
+## Migrating from an old app ID
 
-This applies only if you installed a version before the app ID was renamed
-from `betteroffice` to `betteroffice-nextcloud`. New installs do not need it.
+The app ID was `betteroffice`, then briefly `betteroffice-nextcloud`, and is now
+`touchflows_betteroffice`. This applies only if one of the old IDs is installed.
+New installs do not need it. The commands use `betteroffice`; if you installed
+`betteroffice-nextcloud`, use that as the old ID instead.
 
 The rename changes the app's identity everywhere Nextcloud keys on it, but
-not the database tables (still named `betteroffice_*`) or the relay. Three
-things have to move by hand.
+not the database tables (still named `betteroffice_*`). Three things have to
+move by hand, and the relay needs its app URL changed.
 
 1. App folder. Back up and remove the old folder, then install the new one:
 
    ```bash
    sudo tar czf /tmp/betteroffice-old.tgz -C /var/www/nextcloud/apps betteroffice
    sudo rm -rf /var/www/nextcloud/apps/betteroffice
-   # unpack the new release into /var/www/nextcloud/apps/betteroffice-nextcloud
-   sudo chown -R nextcloud:www-data /var/www/nextcloud/apps/betteroffice-nextcloud
+   # unpack the new release into /var/www/nextcloud/apps/touchflows_betteroffice
+   sudo chown -R nextcloud:www-data /var/www/nextcloud/apps/touchflows_betteroffice
    ```
 
 2. App config. Values stored under the old app ID (`relay_url`,
@@ -38,8 +40,8 @@ things have to move by hand.
    ```bash
    RELAY_URL=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice relay_url)
    SECRET=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice collaboration_secret)
-   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud relay_url --value="$RELAY_URL"
-   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud collaboration_secret --value="$SECRET"
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set touchflows_betteroffice relay_url --value="$RELAY_URL"
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set touchflows_betteroffice collaboration_secret --value="$SECRET"
    ```
 
    Then remove the stale entries:
@@ -47,6 +49,9 @@ things have to move by hand.
    ```bash
    sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice relay_url
    sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice collaboration_secret
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice enabled
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice installed_version
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice types
    ```
 
 3. Migration records. Nextcloud records applied app migrations in
@@ -55,11 +60,11 @@ things have to move by hand.
    still be moved so the history stays accurate:
 
    ```sql
-   UPDATE oc_migrations SET app = 'betteroffice-nextcloud' WHERE app = 'betteroffice';
+   UPDATE oc_migrations SET app = 'touchflows_betteroffice' WHERE app = 'betteroffice';
    ```
 
    `oc_migrations` has a primary key on `(app, version)`. Run this only if no
-   `betteroffice-nextcloud` rows exist yet; otherwise the update collides with
+   `touchflows_betteroffice` rows exist yet; otherwise the update collides with
    the existing primary key. Adjust the `oc_` prefix to match your Nextcloud
    database prefix.
 
@@ -67,12 +72,24 @@ After these steps, enable the new app and confirm `occ status` reports
 `needsDbUpgrade: false`:
 
 ```bash
-sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ app:enable betteroffice-nextcloud
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ app:enable touchflows_betteroffice
 sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
 
-The relay itself is unaffected by the rename: its database, environment
-variables and systemd unit do not change.
+For about 15 seconds after `app:enable`, some requests to the app may still
+return 404. Wait before testing it, and only investigate a 404 that persists.
+
+These steps were run on 2026-12-22 in a disposable Nextcloud 34.0.7 container,
+from the 0.3.0 app with the ID `betteroffice`: the relay URL, the secret and the
+existing collaboration session were kept. They have not been run on the live
+host, and the relay step below was not part of that run.
+
+If the relay's `.env` sets `BETTEROFFICE_RELAY_APP_URL`, change the app ID at the
+end of it, for example to
+`https://cloud.example.com/index.php/apps/touchflows_betteroffice`, then restart
+the relay (`sudo systemctl restart betteroffice-relay`). With the old ID, the
+relay cannot reach the app and its saves fail. The relay's database, its other
+environment variables and its systemd unit do not change.
 
 ## Relay: upgrade
 
@@ -120,7 +137,7 @@ Tested on the relay test database (2026-12-18), with `tsx` and with the compiled
 
 ## App: upgrade
 
-The app is files under `/var/www/nextcloud/apps/betteroffice-nextcloud` (owned by
+The app is files under `/var/www/nextcloud/apps/touchflows_betteroffice` (owned by
 `nextcloud:www-data`). Copy these runtime folders: `appinfo/`, `assets/`, `css/`, `dist/`, `img/`, `js/`, `lib/`, `templates/`, and `vendor/` (built with `composer install --no-dev`).
 Leaving one out breaks the app, not the server routes: without `templates/` the editor page returns 500 (`template file not found: template:editor`); without `dist/` the XLSX and PPTX editors fail to open (their WASM engines 404); without `assets/` the DOCX worker 404s.
 The live host also has an `l10n/` folder that is not in the repository; it was not checked against a build.

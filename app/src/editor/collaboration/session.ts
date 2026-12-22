@@ -33,7 +33,7 @@ interface SessionResponse {
 }
 
 export function collaborationSessionUrl(fileId: number): string {
-	return generateUrl('/apps/betteroffice-nextcloud/collab/session/{fileId}', { fileId });
+	return generateUrl('/apps/touchflows_betteroffice/collab/session/{fileId}', { fileId });
 }
 
 function decodeBase64(value: string): Uint8Array {

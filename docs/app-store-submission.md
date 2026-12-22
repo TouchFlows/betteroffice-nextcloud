@@ -4,41 +4,41 @@ Not applicable yet — this is Phase 8 (PLAN.md §17), gated behind Phases
 2–7 (a working, tested, hardened app) and explicit owner approval. Recorded
 here now only to track what will be needed, per §8.
 
-## Blocker: the app ID is not valid for the store
+## App ID and name
 
-The app ID was renamed from `betteroffice` to `betteroffice-nextcloud`
-(`517ca4a`, on `main`). The App Store schema does not allow a hyphen in an app
-ID: `<id>` must match `[a-z]+[a-z0-9_]*[a-z0-9]+`, and a navigation `<route>`
-may contain only letters, digits and underscores between its dots.
-`info.xml` therefore fails validation. The previous ID, `betteroffice`, passes.
+The app ID is `touchflows_betteroffice` (2026-12-22). It was `betteroffice`, then
+`betteroffice-nextcloud`. The App Store schema does not allow a hyphen in an app
+ID. The plain `betteroffice` was not used because upstream's Apache-2.0 licence
+(section 6) grants no right to its product name, and upstream has its own
+Nextcloud integration over WOPI.
 
-Choose a valid ID (`betteroffice`, or an underscore form such as
-`betteroffice_nextcloud`) before doing any other ID-dependent step: signing,
-the integrity check, the release archive and the install tests all use it.
-The display name in the store stays **BetterOffice**.
+The display name is **TouchFlows Editor for BetterOffice files**, and the description
+says the app is not affiliated with BetterOffice. The store does not allow
+"Nextcloud" in an app name.
+
+The signing certificate is issued for the exact app ID, so do not change the ID
+after requesting one.
 
 ## Checklist (state at 2026-12-22)
 
-- [ ] Valid app metadata. Fails since the app ID rename (2026-12-22, exit 3):
-      the schema rejects `<id>` (app and navigation entry) and `<route>`, see
-      the blocker above. It last passed on 2026-12-18, with the old ID.
+- [x] Valid app metadata. `info.xml` validates against the App Store schema with
+      the `touchflows_betteroffice` ID (2026-12-22, exit 0).
       Re-validate before every submission:
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
 - [ ] Correct app versioning (independent from the relay's — §2.1). `info.xml` and
       `CHANGELOG.md` say 0.3.0, but `app/package.json` still says 0.1.0, and
       the repository has no release tag.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
-      the server routes (31–35, smoke test 2026-12-18; `docs/compatibility.md`).
-      Editors in a browser and upgrades between versions are not yet tested.
-      The smoke test predates the app ID rename and the BetterOffice 0.7.1
-      upgrade, so repeat it on the release build.
+      the server routes (31–35, repeated 2026-12-22 with the new app ID and
+      BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
+      browser on 35 only. Upgrades between versions are not yet tested.
 - [ ] App Store-compatible release archive, built reproducibly, with
       `vendor/` and `js/` bundled (neither is committed to this repo — see
       `.gitignore` — both must exist in the release artifact). `assets/` and the
       generated files in `css/` are ignored too, and must also be included.
       No packaging script or release workflow exists yet.
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
-      betteroffice-nextcloud` (the renamed app ID) has not been run; under the
+      touchflows_betteroffice` (the renamed app ID) has not been run; under the
       old ID, `occ integrity:check-app betteroffice` on the live host
       (2026-12-18) reported "App signature not found".
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,

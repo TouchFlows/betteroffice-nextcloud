@@ -7,7 +7,7 @@ each submission (see [app store submission](app-store-submission.md)).
 
 ## Name
 
-BetterOffice
+TouchFlows Editor for BetterOffice files
 
 ## Summary (128 characters maximum; currently 71)
 
@@ -21,9 +21,11 @@ WebAssembly editors.
 Documents are opened and saved through your Nextcloud instance, with conflict
 detection when a file changed elsewhere.
 
-Live collaboration is optional: it needs the BetterOffice collaboration relay,
+Live collaboration is optional: it needs our self-hosted collaboration relay,
 which you host alongside Nextcloud. Without a relay, files open, edit and save
 as usual, and collaboration is unavailable.
+
+Built with BetterOffice. Not affiliated with or endorsed by the BetterOffice project.
 
 ## Screenshots
 

@@ -21,7 +21,7 @@ class AdminTest extends TestCase {
 
 		$response = (new Admin($relayConfig, $secret))->getForm();
 
-		self::assertSame('betteroffice-nextcloud', $response->getApp());
+		self::assertSame('touchflows_betteroffice', $response->getApp());
 		self::assertSame('settings', $response->getTemplateName());
 		self::assertSame(
 			['relayUrl' => 'wss://relay.example.com', 'secret' => 'a-secret-to-copy'],

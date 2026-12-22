@@ -28,7 +28,7 @@ class Admin implements ISettings {
 	}
 
 	public function getForm(): TemplateResponse {
-		return new TemplateResponse('betteroffice-nextcloud', 'settings', [
+		return new TemplateResponse('touchflows_betteroffice', 'settings', [
 			'relayUrl' => $this->relayConfig->getRelayUrl(),
 			// Generated on first read if this is the first time anyone has
 			// looked (`SharedSecretService`): an admin needs a value to copy

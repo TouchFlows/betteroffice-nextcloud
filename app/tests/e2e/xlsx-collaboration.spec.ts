@@ -325,7 +325,7 @@ test.describe('xlsx: two browsers through the real relay', () => {
 	 */
 	test('a workbook saved through the relay reopens with its edits', async ({ browser, room }) => {
 		test.setTimeout(240_000);
-		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice-nextcloud/document/2`;
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/touchflows_betteroffice/document/2`;
 		const etagOf = async (context: BrowserContext): Promise<string | null> =>
 			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
 
@@ -358,7 +358,7 @@ test.describe('xlsx: two browsers through the real relay', () => {
 	 */
 	test('an editor who joins a live room after a relay save opens it with the edits', async ({ browser, room }) => {
 		test.setTimeout(240_000);
-		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice-nextcloud/document/2`;
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/touchflows_betteroffice/document/2`;
 		const etagOf = async (context: BrowserContext): Promise<string | null> =>
 			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
 
@@ -391,7 +391,7 @@ test.describe('xlsx: two browsers through the real relay', () => {
 	 */
 	test('a manual save after the relay has autosaved succeeds', async ({ browser, room }) => {
 		test.setTimeout(240_000);
-		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice-nextcloud/document/2`;
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/touchflows_betteroffice/document/2`;
 		const etagOf = async (context: BrowserContext): Promise<string | null> =>
 			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
 

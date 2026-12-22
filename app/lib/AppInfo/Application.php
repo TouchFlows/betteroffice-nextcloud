@@ -12,7 +12,7 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\Collaboration\Resources\LoadAdditionalScriptsEvent;
 
 class Application extends App implements IBootstrap {
-	public const APP_ID = 'betteroffice-nextcloud';
+	public const APP_ID = 'touchflows_betteroffice';
 
 	public function __construct() {
 		parent::__construct(self::APP_ID);

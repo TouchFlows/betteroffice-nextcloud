@@ -62,7 +62,7 @@ function clickFileSave(page: Page): Promise<void> {
 
 /** Every part of the saved file, decompressed and concatenated. */
 async function savedFileText(request: APIRequestContext, fileId: number, room: string): Promise<string> {
-	const response = await request.get(`/index.php/apps/betteroffice-nextcloud/document/${fileId}?room=${room}`);
+	const response = await request.get(`/index.php/apps/touchflows_betteroffice/document/${fileId}?room=${room}`);
 	expect(response.ok()).toBe(true);
 	const dir = mkdtempSync(join(tmpdir(), 'bo-save-recovery-'));
 	try {

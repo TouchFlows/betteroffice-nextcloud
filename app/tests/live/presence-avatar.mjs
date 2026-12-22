@@ -187,7 +187,7 @@ async function openEditor(browser, account, fileId) {
 		throw new Error(`${account.user}: Nextcloud did not report a logged-in user after the login form was submitted`);
 	}
 
-	await page.goto(`${origin}/index.php/apps/betteroffice-nextcloud/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
+	await page.goto(`${origin}/index.php/apps/touchflows_betteroffice/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
 	try {
 		await page.waitForSelector('[data-collaboration-status="connected"]', { timeout: CONNECT_TIMEOUT_MS });
 	} catch {
@@ -284,7 +284,7 @@ async function run() {
 	const browser = await chromium.launch();
 	try {
 		for (const scenario of scenarios) {
-			console.log(`\n[${scenario.label}] ${origin}/index.php/apps/betteroffice-nextcloud/editor/${scenario.fileId} as ${accounts[0].user} and ${accounts[1].user}`);
+			console.log(`\n[${scenario.label}] ${origin}/index.php/apps/touchflows_betteroffice/editor/${scenario.fileId} as ${accounts[0].user} and ${accounts[1].user}`);
 
 			const first = await openEditor(browser, accounts[0], scenario.fileId);
 			const second = await openEditor(browser, accounts[1], scenario.fileId);
