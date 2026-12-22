@@ -62,16 +62,24 @@ Pinned exactly in `app/package.json` and `relay/package.json`:
 
 | Package | App | Relay |
 | --- | --- | --- |
-| `@betteroffice/docx` | 0.6.1 | 0.6.1 |
-| `@betteroffice/docx-react` | 0.6.1 | — |
-| `@betteroffice/xlsx` | 0.6.1 | 0.6.1 |
-| `@betteroffice/xlsx-react` | 0.6.1 | — |
-| `@betteroffice/pptx` | 0.5.1 | 0.5.1 |
-| `@betteroffice/pptx-react` | 0.5.1 | — |
-| `@betteroffice/fonts` | 0.4.2 | — |
+| `@betteroffice/docx` | 0.7.1 | 0.7.1 |
+| `@betteroffice/docx-react` | 0.7.1 | — |
+| `@betteroffice/xlsx` | 0.7.1 | 0.7.1 |
+| `@betteroffice/xlsx-react` | 0.7.1 | — |
+| `@betteroffice/pptx` | 0.7.1 | 0.7.1 |
+| `@betteroffice/pptx-react` | 0.7.1 | — |
+| `@betteroffice/fonts` | 0.6.0 | — |
 
-The relay's docx pin moved from 0.5.1 to 0.6.1 in PR #104. Re-verify, don't
-assume, before bumping.
+The app and relay pins were moved to 0.7.1 together on 2026-12-22. Keep the
+relay's `docx`, `xlsx` and `pptx` pins equal to the app's: the relay
+serialises the room's CRDT state with the same engine, and a newer app state
+on an older relay engine fails to save (pptx 0.7.1 state on relay 0.5.1 fails
+with `invalid deck state: unsupported deck schema version`).
+
+`@betteroffice/fonts` 0.6.0 split the Latin and RTL faces into
+`@betteroffice/fonts-latin` 0.6.0 (installed as its dependency) and now serves
+compressed `*.ttf-<hash>.zst` faces that decode with a wasm decoder.
+Re-verify, don't assume, before bumping.
 
 ## Production
 
