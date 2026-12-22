@@ -54,11 +54,11 @@ class EditorController extends Controller {
 			return $this->errorResponse('This file is too large to open', Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
 		}
 
-		// @nextcloud/vite-config names the built chunk "betteroffice-editor.mjs" --
+		// @nextcloud/vite-config names the built chunk "betteroffice-nextcloud-editor.mjs" --
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
-		Util::addScript('betteroffice-nextcloud', 'betteroffice-editor');
+		Util::addScript('betteroffice-nextcloud', 'betteroffice-nextcloud-editor');
 		Util::addStyle('betteroffice-nextcloud', 'style');
-		Util::addStyle('betteroffice-nextcloud', 'betteroffice-editor');
+		Util::addStyle('betteroffice-nextcloud', 'betteroffice-nextcloud-editor');
 
 		// Deployment configuration, not a constant (PLAN.md §14); empty until
 		// an admin sets it, which the frontend reads as "no collaboration
