@@ -10,7 +10,7 @@ use OCP\EventDispatcher\IEventListener;
 use OCP\Util;
 
 /**
- * Injects the "Open with TouchFlows Editor" file action into the Files app
+ * Injects the "Open with TouchFlows BetterOffice" file action into the Files app
  * (PLAN.md §6.2) without monkey-patching Files or its click handlers.
  *
  * `OCP\Collaboration\Resources\LoadAdditionalScriptsEvent` (since 25.0.0) is

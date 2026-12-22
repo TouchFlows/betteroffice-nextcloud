@@ -72,7 +72,7 @@ regenerate the autoloader without that mapping still present
 
 ## Running Nextcloud deployment
 
-### The "Open with TouchFlows Editor" file action never appears
+### The "Open with TouchFlows BetterOffice" file action never appears
 
 Check which event the listener is registered for. Nextcloud dispatches
 `OCP\Collaboration\Resources\LoadAdditionalScriptsEvent` when the Files app

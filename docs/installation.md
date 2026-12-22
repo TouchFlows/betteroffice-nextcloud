@@ -81,7 +81,7 @@ save.
 
 ## 3. Connect the app to the relay
 
-In Nextcloud, go to **Settings → Administration → TouchFlows Editor**.
+In Nextcloud, go to **Settings → Administration → TouchFlows BetterOffice**.
 
 - **Relay URL:** the public `wss://` address from step 6, or set it with:
 

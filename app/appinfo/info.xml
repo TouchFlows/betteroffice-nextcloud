@@ -2,7 +2,7 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>touchflows_betteroffice</id>
-	<name>TouchFlows Editor for BetterOffice files</name>
+	<name>TouchFlows BetterOffice</name>
 	<summary>Edit and collaborate on DOCX, XLSX and PPTX files natively in Nextcloud</summary>
 	<description><![CDATA[Edit DOCX, XLSX and PPTX files natively in Nextcloud Files, using BetterOffice's WebAssembly editors.
 Documents are opened and saved through your Nextcloud instance, with conflict detection when a file changed elsewhere.
@@ -27,7 +27,7 @@ Built with BetterOffice. Not affiliated with or endorsed by the BetterOffice pro
 		<database>sqlite</database>
 		<nextcloud min-version="31" max-version="35"/>
 	</dependencies>
-	<!-- Settings → Administration → TouchFlows Editor (PLAN.md §4.A, §11). The
+	<!-- Settings → Administration → TouchFlows BetterOffice (PLAN.md §4.A, §11). The
 	     version above is bumped with this block: Nextcloud registers settings
 	     classes on install/update, so an existing installation only picks them
 	     up after an upgrade. -->
@@ -38,7 +38,7 @@ Built with BetterOffice. Not affiliated with or endorsed by the BetterOffice pro
 	<navigations>
 		<navigation>
 			<id>touchflows_betteroffice</id>
-			<name>TouchFlows Editor</name>
+			<name>TouchFlows BetterOffice</name>
 			<route>touchflows_betteroffice.page.index</route>
 			<icon>app.svg</icon>
 			<type>link</type>

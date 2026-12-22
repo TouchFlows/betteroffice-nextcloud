@@ -7,7 +7,7 @@ each submission (see [app store submission](app-store-submission.md)).
 
 ## Name
 
-TouchFlows Editor for BetterOffice files
+TouchFlows BetterOffice
 
 ## Summary (128 characters maximum; currently 71)
 
