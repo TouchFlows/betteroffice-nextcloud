@@ -7,22 +7,23 @@ namespace OCA\BetterOffice\Controller;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
-use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Http\RedirectResponse;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 
 class PageController extends Controller {
 	public function __construct(
 		string $appName,
 		IRequest $request,
+		private IURLGenerator $urlGenerator,
 	) {
 		parent::__construct($appName, $request);
 	}
 
+	/** Documents are opened from Files, so the app menu entry leads there. */
 	#[NoCSRFRequired]
 	#[NoAdminRequired]
-	public function index(): TemplateResponse {
-		// A placeholder shell for now; editor routing lands in Phase 2
-		// (PLAN.md §6.2, §11).
-		return new TemplateResponse('touchflows_betteroffice', 'index');
+	public function index(): RedirectResponse {
+		return new RedirectResponse($this->urlGenerator->linkToRouteAbsolute('files.view.index'));
 	}
 }

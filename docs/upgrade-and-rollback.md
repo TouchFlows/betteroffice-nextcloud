@@ -41,8 +41,12 @@ move by hand, and the relay needs its app URL changed.
    RELAY_URL=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice relay_url)
    SECRET=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice collaboration_secret)
    sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set touchflows_betteroffice relay_url --value="$RELAY_URL"
-   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set touchflows_betteroffice collaboration_secret --value="$SECRET"
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set touchflows_betteroffice collaboration_secret --value="$SECRET" --lazy --sensitive
    ```
+
+   `--lazy` is required for the secret. The app only looks for a lazy value, so
+   without the flag it generates a new secret on first use, and the relay then
+   rejects every connection ("Live collaboration is unavailable").
 
    Then remove the stale entries:
 
@@ -76,12 +80,23 @@ sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/ne
 sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
 
+Open a document once, then check that the app still has the relay's secret. This
+prints only whether they match:
+
+```bash
+APP_SECRET=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get touchflows_betteroffice collaboration_secret)
+RELAY_SECRET=$(sudo sed -n 's/^BETTEROFFICE_RELAY_SHARED_SECRET=//p' /opt/betteroffice-relay/.env)
+[ "$APP_SECRET" = "$RELAY_SECRET" ] && echo match || echo DIFFERENT
+```
+
 For about 15 seconds after `app:enable`, some requests to the app may still
 return 404. Wait before testing it, and only investigate a 404 that persists.
 
 These steps were run on 2026-12-22 in a disposable Nextcloud 34.0.7 container,
-from the 0.3.0 app with the ID `betteroffice`: the relay URL, the secret and the
-existing collaboration session were kept. They have not been run on the live
+from the 0.3.0 app with the ID `betteroffice`: the relay URL and the existing
+collaboration session were kept. The secret was only checked before first use,
+which missed that the app then replaced it; the `--lazy` form above was tested
+separately and is kept. They have not been run on the live
 host, and the relay step below was not part of that run.
 
 If the relay's `.env` sets `BETTEROFFICE_RELAY_APP_URL`, change the app ID at the
