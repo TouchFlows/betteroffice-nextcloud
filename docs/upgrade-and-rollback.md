@@ -155,21 +155,29 @@ Tested on the relay test database (2026-12-18), with `tsx` and with the compiled
 The app is files under `/var/www/nextcloud/apps/touchflows_betteroffice` (owned by
 `nextcloud:www-data`). Copy these runtime folders: `appinfo/`, `assets/`, `css/`, `dist/`, `img/`, `js/`, `lib/`, `templates/`, and `vendor/` (built with `composer install --no-dev`).
 Leaving one out breaks the app, not the server routes: without `templates/` the editor page returns 500 (`template file not found: template:editor`); without `dist/` the XLSX and PPTX editors fail to open (their WASM engines 404); without `assets/` the DOCX worker 404s.
-1. Build the archive: `app/scripts/package.sh` writes `app/build/touchflows_betteroffice-<version>.tar.gz` from the committed code.
-2. Back up the files to be replaced, as a tarball on the host.
-3. Install the new files with `nextcloud:www-data` ownership.
-4. Syntax-check the PHP files on the host with `php8.4 -l`.
-5. Reload PHP-FPM: `sudo systemctl reload php8.4-fpm`.
-6. Check the schema. Run `occ` as the `nextcloud` user. A sudo rule for that user does not exist, but `setpriv` under root works:
+
+Do not run `occ upgrade` for this. It also installs every pending App Store update
+for the other apps, and Nextcloud is unavailable to everyone until it finishes.
+Disabling the app, replacing its files and enabling it again upgrades only this
+app and runs its migrations. The settings, the secret and the session data are
+kept (tested on Nextcloud 34.0.3, 0.3.0 to 0.3.1, 2026-12-22). The editors are
+unavailable in between, so ask people to save first.
+
+`occ` runs as the `nextcloud` user. A sudo rule for that user does not exist, but
+`setpriv` under root works:
 
 ```
 sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
 
-When the app's version number has changed, Nextcloud shows its update page to
-everyone until `occ upgrade` has run, so run it straight after copying the files.
-
-`needsDbUpgrade: false` means every app's schema is current. If it is `true`, run the same command with `upgrade` in place of `status`, after the backup in the steps above.
+1. Build the archive: `app/scripts/package.sh` writes `app/build/touchflows_betteroffice-<version>.tar.gz` from the committed code. Copy it to the host.
+2. Unpack it in a new folder on the host and syntax-check its PHP files with `php8.4 -l`.
+3. Back up the installed app folder as a tarball on the host.
+4. `occ app:disable touchflows_betteroffice`
+5. Move the installed folder out of `apps/`, and put the new one in its place with `nextcloud:www-data` ownership. Replace the folder, do not copy over it: old files would stay behind.
+6. Reload PHP-FPM: `sudo systemctl reload php8.4-fpm`.
+7. `occ app:enable touchflows_betteroffice`
+8. Check that `occ status` reports `needsDbUpgrade: false`, and open a document.
 
 On 2026-12-18 `occ status` reported `needsDbUpgrade: false`, and `oc_migrations` listed all four app migrations.
 
@@ -193,5 +201,4 @@ code does not, the rollback is not complete.
 ## Not yet verified
 
 - A full rollback drill on the live host, covering both the relay and the app.
-- `occ upgrade` on the host has not been run; only `occ status` was checked.
 - The relay's migration path on the host: `dist/migrate.js` has not been run there.
