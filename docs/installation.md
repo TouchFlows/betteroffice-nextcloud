@@ -19,7 +19,7 @@ works without the relay, but collaboration needs it.
 From the Nextcloud App Store, once it is listed:
 
 ```bash
-occ app:install betteroffice
+occ app:install betteroffice-nextcloud
 ```
 
 From a release archive, unpack it into Nextcloud's `apps/` directory, then:
