@@ -12,7 +12,7 @@ ID. The plain `betteroffice` was not used because upstream's Apache-2.0 licence
 (section 6) grants no right to its product name, and upstream has its own
 Nextcloud integration over WOPI.
 
-The display name is **TouchFlows Editor for BetterOffice files**, and the description
+The display name is **TouchFlows BetterOffice**, and the description
 says the app is not affiliated with BetterOffice. The store does not allow
 "Nextcloud" in an app name.
 

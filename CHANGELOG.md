@@ -12,8 +12,7 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 ### Changed
 
 - `[app]` The app ID is now `touchflows_betteroffice`, and the app is named
-  "TouchFlows Editor for BetterOffice files" ("TouchFlows Editor" in menus and
-  settings). The App Store does not accept a hyphen in an app ID, and the plain
+  "TouchFlows BetterOffice". The App Store does not accept a hyphen in an app ID, and the plain
   BetterOffice name belongs to the upstream project. Existing installations
   must be moved by hand (see `docs/upgrade-and-rollback.md`).
 

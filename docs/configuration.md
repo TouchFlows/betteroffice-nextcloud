@@ -27,7 +27,7 @@ secret and allowed origin.
 
 Everything the app needs is on its own admin settings page:
 
-**Settings → Administration → TouchFlows Editor**
+**Settings → Administration → TouchFlows BetterOffice**
 
 Both values below can also be set with `occ` (run as the web server user),
 which is what provisioning scripts should use; the settings page is the

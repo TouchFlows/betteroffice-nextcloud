@@ -23,11 +23,11 @@ class SectionTest extends TestCase {
 
 	public function testNameIsTranslated(): void {
 		$l10n = $this->createMock(IL10N::class);
-		$l10n->expects(self::once())->method('t')->with('TouchFlows Editor')->willReturn('TouchFlows Editor');
+		$l10n->expects(self::once())->method('t')->with('TouchFlows BetterOffice')->willReturn('TouchFlows BetterOffice');
 
 		$section = new Section($l10n, $this->createStub(IURLGenerator::class));
 
-		self::assertSame('TouchFlows Editor', $section->getName());
+		self::assertSame('TouchFlows BetterOffice', $section->getName());
 	}
 
 	public function testIconIsTheAppIcon(): void {

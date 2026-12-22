@@ -28,7 +28,7 @@ class Section implements IIconSection {
 	}
 
 	public function getName(): string {
-		return $this->l->t('TouchFlows Editor');
+		return $this->l->t('TouchFlows BetterOffice');
 	}
 
 	public function getPriority(): int {
