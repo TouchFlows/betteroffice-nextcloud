@@ -20,6 +20,10 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 - `[app]` The bundled fonts load again. Since the BetterOffice 0.7.1 upgrade
   they were built as `.zst` files, which Nextcloud does not serve.
+- `[app]` The app menu entry opens Files, where documents are opened, instead of
+  an empty placeholder page.
+- `[repo]` The app ID migration steps keep the collaboration secret. Without
+  `--lazy`, the app replaced it and live collaboration stopped.
 
 ## [0.3.0] - 2026-12-18
 
