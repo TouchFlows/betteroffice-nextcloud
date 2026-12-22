@@ -5,7 +5,7 @@
 ### Vite build warns "build.outDir must not be the same directory of root..."
 
 Seen building `app/` with `@nextcloud/vite-config`'s `createAppConfig`. The
-build still produces correct output (`app/js/betteroffice-main.mjs`) —
+build still produces correct output (`app/js/touchflows_betteroffice-main.mjs`) —
 this is a known benign warning from how that tooling lays out Nextcloud
 app's `js/` next to `src/`, not a misconfiguration introduced here.
 
@@ -72,7 +72,7 @@ regenerate the autoloader without that mapping still present
 
 ## Running Nextcloud deployment
 
-### The "Open with BetterOffice" file action never appears
+### The "Open with TouchFlows BetterOffice" file action never appears
 
 Check which event the listener is registered for. Nextcloud dispatches
 `OCP\Collaboration\Resources\LoadAdditionalScriptsEvent` when the Files app
@@ -84,8 +84,8 @@ This fails silently: no error, the listener just never runs.
 ### A script/style 404s even though `Util::addScript()`/`addStyle()` is called
 
 `@nextcloud/vite-config` names the built chunk with the app id as a
-prefix (`betteroffice-main.mjs`, `betteroffice-files.mjs`,
-`betteroffice-editor.mjs`), and `JSResourceLocator` looks for the exact
+prefix (`touchflows_betteroffice-main.mjs`, `touchflows_betteroffice-files.mjs`,
+`touchflows_betteroffice-editor.mjs`), and `JSResourceLocator` looks for the exact
 filename passed. Passing the unprefixed name (`'main'`) looks right in
 code review and typechecks fine — it only 404s when actually loaded by a
 running Nextcloud.

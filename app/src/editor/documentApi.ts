@@ -8,7 +8,7 @@ import { generateUrl } from '@nextcloud/router';
  * host owns the write).
  */
 export function documentUrl(fileId: number): string {
-	return generateUrl('/apps/betteroffice/document/{fileId}', { fileId });
+	return generateUrl('/apps/touchflows_betteroffice/document/{fileId}', { fileId });
 }
 
 export interface LoadedDocument {

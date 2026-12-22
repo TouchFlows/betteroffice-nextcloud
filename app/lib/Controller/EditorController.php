@@ -54,18 +54,18 @@ class EditorController extends Controller {
 			return $this->errorResponse('This file is too large to open', Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
 		}
 
-		// @nextcloud/vite-config names the built chunk "betteroffice-editor.mjs" --
+		// @nextcloud/vite-config names the built chunk "touchflows_betteroffice-editor.mjs" --
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
-		Util::addScript('betteroffice', 'betteroffice-editor');
-		Util::addStyle('betteroffice', 'style');
-		Util::addStyle('betteroffice', 'betteroffice-editor');
+		Util::addScript('touchflows_betteroffice', 'touchflows_betteroffice-editor');
+		Util::addStyle('touchflows_betteroffice', 'style');
+		Util::addStyle('touchflows_betteroffice', 'touchflows_betteroffice-editor');
 
 		// Deployment configuration, not a constant (PLAN.md §14); empty until
 		// an admin sets it, which the frontend reads as "no collaboration
 		// configured" rather than an error.
 		$relayUrl = $this->relayConfig->getRelayUrl();
 
-		$response = new TemplateResponse('betteroffice', 'editor', [
+		$response = new TemplateResponse('touchflows_betteroffice', 'editor', [
 			'fileId' => $fileId,
 			'fileName' => $file->getName(),
 			'readOnly' => !$file->isUpdateable(),

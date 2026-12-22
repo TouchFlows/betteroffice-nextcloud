@@ -18,28 +18,28 @@ class SectionTest extends TestCase {
 
 		// The settings form's getSection() names this same id, which is what
 		// puts the form in this section rather than in "Additional settings".
-		self::assertSame('betteroffice', $section->getID());
+		self::assertSame('touchflows_betteroffice', $section->getID());
 	}
 
 	public function testNameIsTranslated(): void {
 		$l10n = $this->createMock(IL10N::class);
-		$l10n->expects(self::once())->method('t')->with('BetterOffice')->willReturn('BetterOffice');
+		$l10n->expects(self::once())->method('t')->with('TouchFlows BetterOffice')->willReturn('TouchFlows BetterOffice');
 
 		$section = new Section($l10n, $this->createStub(IURLGenerator::class));
 
-		self::assertSame('BetterOffice', $section->getName());
+		self::assertSame('TouchFlows BetterOffice', $section->getName());
 	}
 
 	public function testIconIsTheAppIcon(): void {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->expects(self::once())
 			->method('imagePath')
-			->with('betteroffice', 'app.svg')
-			->willReturn('/apps/betteroffice/img/app.svg');
+			->with('touchflows_betteroffice', 'app.svg')
+			->willReturn('/apps/touchflows_betteroffice/img/app.svg');
 
 		$section = new Section($this->createStub(IL10N::class), $urlGenerator);
 
-		self::assertSame('/apps/betteroffice/img/app.svg', $section->getIcon());
+		self::assertSame('/apps/touchflows_betteroffice/img/app.svg', $section->getIcon());
 	}
 
 	public function testPriorityIsWithinTheRangeNextcloudRequires(): void {

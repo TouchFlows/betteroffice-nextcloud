@@ -22,7 +22,7 @@ import { TEST_RELAY_URL } from './testRelay';
  * collaboration wiring those tests are about.
  */
 
-export const DOCUMENT_PATH = '/index.php/apps/betteroffice/document/1';
+export const DOCUMENT_PATH = '/index.php/apps/touchflows_betteroffice/document/1';
 export const EDITOR_PATH = `/?fileId=1&fileName=demo.docx&relayUrl=${encodeURIComponent(TEST_RELAY_URL)}`;
 
 interface ParagraphRead {

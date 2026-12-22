@@ -10,7 +10,7 @@ use OCP\EventDispatcher\IEventListener;
 use OCP\Util;
 
 /**
- * Injects the "Open with BetterOffice" file action into the Files app
+ * Injects the "Open with TouchFlows BetterOffice" file action into the Files app
  * (PLAN.md §6.2) without monkey-patching Files or its click handlers.
  *
  * `OCP\Collaboration\Resources\LoadAdditionalScriptsEvent` (since 25.0.0) is
@@ -28,8 +28,8 @@ class LoadAdditionalScriptsListener implements IEventListener {
 			return;
 		}
 
-		// @nextcloud/vite-config names the built chunk "betteroffice-files.mjs" --
+		// @nextcloud/vite-config names the built chunk "touchflows_betteroffice-files.mjs" --
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
-		Util::addScript('betteroffice', 'betteroffice-files');
+		Util::addScript('touchflows_betteroffice', 'touchflows_betteroffice-files');
 	}
 }

@@ -927,7 +927,7 @@ The Nextcloud backend remains the only authority allowed to write the original f
 The Nextcloud app is installed conventionally:
 
 ```text
-nextcloud/apps/betteroffice/
+nextcloud/apps/touchflows_betteroffice/
 ```
 
 The relay is a separate systemd service.
@@ -941,7 +941,7 @@ Nextcloud server
     |
     | HTTPS
     |
-    +---- /apps/betteroffice/
+    +---- /apps/touchflows_betteroffice/
     |        PHP application
     |        React editor
     |

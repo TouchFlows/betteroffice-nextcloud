@@ -3,7 +3,7 @@
  * Live toolbar layout check against a *real* Nextcloud.
  *
  * The editor's stylesheet (`@betteroffice/docx-react/styles.css`) is only
- * applied when the editor page loads the built `betteroffice-editor` CSS. If
+ * applied when the editor page loads the built `touchflows_betteroffice-editor` CSS. If
  * it is missing, every Tailwind utility (`.oox-root .flex`, ...) is dead and the
  * toolbar stacks its groups and buttons vertically. The Playwright suites mount
  * the editor on their own harness page with its own CSS, so they cannot see
@@ -60,7 +60,7 @@ async function run() {
 			page.click('#submit-form, button[type="submit"]'),
 		]);
 
-		await page.goto(`${origin}/index.php/apps/betteroffice/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
+		await page.goto(`${origin}/index.php/apps/touchflows_betteroffice/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
 		const rail = page.locator('.oox-toolbar-rail').first();
 		await rail.waitFor({ state: 'visible', timeout: EDITOR_TIMEOUT_MS });
 

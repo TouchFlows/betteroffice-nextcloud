@@ -13,7 +13,7 @@ use OCP\IAppConfig;
  *
  * Deployment configuration, never a constant in source: an admin sets it on
  * the app's admin settings page (PLAN.md §4.A, §11). It stays readable and
- * writable through `occ config:app:set betteroffice relay_url` too, so
+ * writable through `occ config:app:set touchflows_betteroffice relay_url` too, so
  * provisioning scripts keep working.
  *
  * An empty value means collaboration is not configured yet, which the

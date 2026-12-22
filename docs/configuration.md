@@ -27,7 +27,7 @@ secret and allowed origin.
 
 Everything the app needs is on its own admin settings page:
 
-**Settings → Administration → BetterOffice**
+**Settings → Administration → TouchFlows BetterOffice**
 
 Both values below can also be set with `occ` (run as the web server user),
 which is what provisioning scripts should use; the settings page is the
@@ -47,8 +47,8 @@ collaboration is unavailable. Clearing the field disables collaboration the
 same way. It is never hardcoded in source (PLAN.md §14).
 
 ```bash
-occ config:app:set betteroffice relay_url --value="wss://relay.example.com"
-occ config:app:set betteroffice relay_url --value=""   # disable collaboration
+occ config:app:set touchflows_betteroffice relay_url --value="wss://relay.example.com"
+occ config:app:set touchflows_betteroffice relay_url --value=""   # disable collaboration
 ```
 
 ### `collaboration_secret`
@@ -64,7 +64,7 @@ until the relay is updated with the new secret and restarted — that is the
 point of the button: it revokes a secret that has leaked.
 
 ```bash
-occ config:app:get betteroffice collaboration_secret
+occ config:app:get touchflows_betteroffice collaboration_secret
 ```
 
 ## Hostnames

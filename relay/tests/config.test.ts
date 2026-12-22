@@ -67,7 +67,7 @@ test('loadSaveConfig rejects a non-http app URL and a non-positive lease TTL', (
 		assert.throws(() => loadSaveConfig(), /absolute http\(s\) URL/);
 	});
 	withSaveEnv(
-		{ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/betteroffice', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret', BETTEROFFICE_RELAY_SAVE_LEASE_TTL: '0' },
+		{ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/touchflows_betteroffice', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret', BETTEROFFICE_RELAY_SAVE_LEASE_TTL: '0' },
 		() => {
 			assert.throws(() => loadSaveConfig(), /BETTEROFFICE_RELAY_SAVE_LEASE_TTL/);
 		},
@@ -76,10 +76,10 @@ test('loadSaveConfig rejects a non-http app URL and a non-positive lease TTL', (
 
 test('loadSaveConfig strips trailing slashes and defaults the lease TTL to 60 seconds', () => {
 	withSaveEnv(
-		{ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/betteroffice//', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret' },
+		{ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/touchflows_betteroffice//', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret' },
 		() => {
 			const config = loadSaveConfig();
-			assert.equal(config.appBaseUrl, 'http://nc.example/index.php/apps/betteroffice');
+			assert.equal(config.appBaseUrl, 'http://nc.example/index.php/apps/touchflows_betteroffice');
 			assert.equal(config.sharedSecret, 'secret');
 			assert.equal(config.ttlSeconds, 60);
 		},
@@ -87,7 +87,7 @@ test('loadSaveConfig strips trailing slashes and defaults the lease TTL to 60 se
 });
 
 test('loadSaveConfig defaults autosave to a 2 second debounce, a 15 second maximum and 5 retries', () => {
-	withSaveEnv({ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/betteroffice', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret' }, () => {
+	withSaveEnv({ BETTEROFFICE_RELAY_APP_URL: 'http://nc.example/index.php/apps/touchflows_betteroffice', BETTEROFFICE_RELAY_SHARED_SECRET: 'secret' }, () => {
 		const config = loadSaveConfig();
 		assert.equal(config.debounceSeconds, 2);
 		assert.equal(config.maxIntervalSeconds, 15);

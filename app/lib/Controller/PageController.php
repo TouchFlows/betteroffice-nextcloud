@@ -23,6 +23,6 @@ class PageController extends Controller {
 	public function index(): TemplateResponse {
 		// A placeholder shell for now; editor routing lands in Phase 2
 		// (PLAN.md §6.2, §11).
-		return new TemplateResponse('betteroffice', 'index');
+		return new TemplateResponse('touchflows_betteroffice', 'index');
 	}
 }

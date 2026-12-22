@@ -43,7 +43,7 @@ import { documentBytesFor } from './mockDocumentApi';
  */
 
 const DEFAULT_TOKEN_TTL_SECONDS = 300;
-const SESSION_PATH = '/index.php/apps/betteroffice/collab/session';
+const SESSION_PATH = '/index.php/apps/touchflows_betteroffice/collab/session';
 const USER_COOKIE = 'betteroffice-e2e-user';
 const AVATAR_PATH = '/__test__/avatar';
 
