@@ -34,7 +34,7 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 	// character and closes with a matching backreference, so mixed styles
 	// (`"betteroffice-nextcloud", "", `assets/x.wasm``) still match too.
 	const pattern =
-		/window\.OC\.filePath\(\s*(["'`])betteroffice\1\s*,\s*(["'`])\2\s*,\s*(["'`])([^"'`]+)\3\s*\)/g;
+		/window\.OC\.filePath\(\s*(["'`])betteroffice-nextcloud\1\s*,\s*(["'`])\2\s*,\s*(["'`])([^"'`]+)\3\s*\)/g;
 	let patchedCalls = 0;
 	return {
 		name: 'betteroffice-patch-worker-wasm-asset-urls',
