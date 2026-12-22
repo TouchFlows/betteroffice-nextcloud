@@ -51,17 +51,19 @@ Without a relay, documents still open, edit and save. Only live collaboration ne
    GRANT ALL PRIVILEGES ON betteroffice_relay.* TO 'betteroffice_relay'@'localhost';
    ```
 
-2. Build the relay with production dependencies only, from `relay/`:
+2. Build the relay from `relay/`, then remove the build tools:
 
    ```bash
-   npm ci --omit=dev
+   npm ci
    npm run build
+   npm prune --omit=dev
    ```
 
 3. Create `.env` from [`relay/.env.example`](relay/.env.example) and set:
    - the `BETTEROFFICE_RELAY_DB_*` variables for the database above,
    - `BETTEROFFICE_RELAY_SHARED_SECRET`, copied from the app's admin settings page (step 6),
-   - `BETTEROFFICE_RELAY_ALLOWED_ORIGIN`, the exact origin Nextcloud is served from, such as `https://cloud.example.com`.
+   - `BETTEROFFICE_RELAY_ALLOWED_ORIGIN`, the exact origin Nextcloud is served from, such as `https://cloud.example.com`,
+   - `BETTEROFFICE_RELAY_APP_URL`, the app's address, such as `https://cloud.example.com/index.php/apps/touchflows_betteroffice`. Without it the relay carries live edits but does not save them to the file.
 
    Set the file to mode `600`, owned by the service account.
 4. Apply the database schema:

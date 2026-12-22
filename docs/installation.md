@@ -45,16 +45,19 @@ save.
    GRANT ALL PRIVILEGES ON betteroffice_relay.* TO 'betteroffice_relay'@'localhost';
    ```
 
-2. Build the relay from a release, with production dependencies only:
+2. Build the relay from a release, then remove the build tools (the build itself
+   needs the development dependencies):
 
    ```bash
-   npm ci --omit=dev
+   npm ci
    npm run build
+   npm prune --omit=dev
    ```
 
 3. Create the environment file, `.env`. Copy `relay/.env.example` and set the
-   `BETTEROFFICE_RELAY_DB_*` variables, the shared secret, and the allowed
-   origin. The variables are listed in [configuration](configuration.md).
+   `BETTEROFFICE_RELAY_DB_*` variables, the shared secret, the allowed
+   origin, and `BETTEROFFICE_RELAY_APP_URL`. Without the app URL the relay runs
+   but does not save documents to Nextcloud. The variables are listed in [configuration](configuration.md).
    Set the file to mode `600` and make the service account its owner.
 
 4. Apply the database schema, as the service account, with `.env` loaded
