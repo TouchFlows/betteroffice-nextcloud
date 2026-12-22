@@ -8,7 +8,9 @@ import { test } from './fixtures';
  * the app's own origin and nothing from a Google font host.
  */
 const GOOGLE_FONT_HOST = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-const FONT_FILE = /\.(ttf|otf|woff2?)(\?|$)/;
+// @betteroffice/fonts 0.6.0 serves compressed faces (`*.ttf-<hash>.zst` from
+// Vite's asset naming), so the check allows the hash and the `.zst` suffix.
+const FONT_FILE = /\.(ttf|otf|woff2?)(-[A-Za-z0-9_-]+)?(\.zst)?(\?|$)/;
 
 test('pptx: a run that names the theme font loads the face the theme gives it', async ({ page, room }) => {
 	const fontRequests: string[] = [];
