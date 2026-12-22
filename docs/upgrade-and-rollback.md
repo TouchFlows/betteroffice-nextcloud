@@ -11,6 +11,69 @@ no pipeline that does this for you (see PLAN.md §14).
 2. Keep a copy of the files being replaced. The steps below write a tarball of
    the current files before overwriting them.
 
+## Migrating from the old app ID (`betteroffice`)
+
+This applies only if you installed a version before the app ID was renamed
+from `betteroffice` to `betteroffice-nextcloud`. New installs do not need it.
+
+The rename changes the app's identity everywhere Nextcloud keys on it, but
+not the database tables (still named `betteroffice_*`) or the relay. Three
+things have to move by hand.
+
+1. App folder. Back up and remove the old folder, then install the new one:
+
+   ```bash
+   sudo tar czf /tmp/betteroffice-old.tgz -C /var/www/nextcloud/apps betteroffice
+   sudo rm -rf /var/www/nextcloud/apps/betteroffice
+   # unpack the new release into /var/www/nextcloud/apps/betteroffice-nextcloud
+   sudo chown -R nextcloud:www-data /var/www/nextcloud/apps/betteroffice-nextcloud
+   ```
+
+2. App config. Values stored under the old app ID (`relay_url`,
+   `collaboration_secret`) are not carried over automatically. Read them from
+   the old ID and write them to the new one; the collaboration secret must
+   be copied verbatim, because regenerating it disconnects every open
+   editor:
+
+   ```bash
+   RELAY_URL=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice relay_url)
+   SECRET=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice collaboration_secret)
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud relay_url --value="$RELAY_URL"
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud collaboration_secret --value="$SECRET"
+   ```
+
+   Then remove the stale entries:
+
+   ```bash
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice relay_url
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice collaboration_secret
+   ```
+
+3. Migration records. Nextcloud records applied app migrations in
+   `oc_migrations` keyed by app name. Without this step the new app re-runs
+   every migration; they are written to be idempotent, but the records should
+   still be moved so the history stays accurate:
+
+   ```sql
+   UPDATE oc_migrations SET app = 'betteroffice-nextcloud' WHERE app = 'betteroffice';
+   ```
+
+   `oc_migrations` has a primary key on `(app, version)`. Run this only if no
+   `betteroffice-nextcloud` rows exist yet; otherwise the update collides with
+   the existing primary key. Adjust the `oc_` prefix to match your Nextcloud
+   database prefix.
+
+After these steps, enable the new app and confirm `occ status` reports
+`needsDbUpgrade: false`:
+
+```bash
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ app:enable betteroffice-nextcloud
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
+```
+
+The relay itself is unaffected by the rename: its database, environment
+variables and systemd unit do not change.
+
 ## Relay: upgrade
 
 The relay runs `dist/server.js` under systemd (`betteroffice-relay`), from

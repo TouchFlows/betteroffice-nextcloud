@@ -109,7 +109,10 @@ served from, for example `https://cloud.example.com`.
 
 ## Upgrade and rollback
 
-See [upgrade and rollback](upgrade-and-rollback.md).
+See [upgrade and rollback](upgrade-and-rollback.md). If you are upgrading from
+a version that used the old app ID (`betteroffice`), follow the
+[migration runbook](upgrade-and-rollback.md#migrating-from-the-old-app-id-betteroffice)
+first.
 
 ## Not yet covered
 
