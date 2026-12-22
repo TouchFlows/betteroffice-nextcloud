@@ -23,7 +23,7 @@ things have to move by hand.
 1. App folder. Back up and remove the old folder, then install the new one:
 
    ```bash
-   sudo -u www-data tar czf /tmp/betteroffice-old.tgz -C /var/www/nextcloud/apps betteroffice
+   sudo tar czf /tmp/betteroffice-old.tgz -C /var/www/nextcloud/apps betteroffice
    sudo rm -rf /var/www/nextcloud/apps/betteroffice
    # unpack the new release into /var/www/nextcloud/apps/betteroffice-nextcloud
    sudo chown -R nextcloud:www-data /var/www/nextcloud/apps/betteroffice-nextcloud
@@ -36,17 +36,17 @@ things have to move by hand.
    editor:
 
    ```bash
-   RELAY_URL=$(sudo -u www-data php /var/www/nextcloud/occ config:app:get betteroffice relay_url)
-   SECRET=$(sudo -u www-data php /var/www/nextcloud/occ config:app:get betteroffice collaboration_secret)
-   sudo -u www-data php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud relay_url --value="$RELAY_URL"
-   sudo -u www-data php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud collaboration_secret --value="$SECRET"
+   RELAY_URL=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice relay_url)
+   SECRET=$(sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:get betteroffice collaboration_secret)
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud relay_url --value="$RELAY_URL"
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:set betteroffice-nextcloud collaboration_secret --value="$SECRET"
    ```
 
    Then remove the stale entries:
 
    ```bash
-   sudo -u www-data php /var/www/nextcloud/occ config:app:delete betteroffice relay_url
-   sudo -u www-data php /var/www/nextcloud/occ config:app:delete betteroffice collaboration_secret
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice relay_url
+   sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ config:app:delete betteroffice collaboration_secret
    ```
 
 3. Migration records. Nextcloud records applied app migrations in
@@ -58,12 +58,17 @@ things have to move by hand.
    UPDATE oc_migrations SET app = 'betteroffice-nextcloud' WHERE app = 'betteroffice';
    ```
 
+   `oc_migrations` has a primary key on `(app, version)`. Run this only if no
+   `betteroffice-nextcloud` rows exist yet; otherwise the update collides with
+   the existing primary key. Adjust the `oc_` prefix to match your Nextcloud
+   database prefix.
+
 After these steps, enable the new app and confirm `occ status` reports
 `needsDbUpgrade: false`:
 
 ```bash
-sudo -u www-data php /var/www/nextcloud/occ app:enable betteroffice-nextcloud
-sudo -u www-data php /var/www/nextcloud/occ status
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ app:enable betteroffice-nextcloud
+sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
 
 The relay itself is unaffected by the rename: its database, environment
