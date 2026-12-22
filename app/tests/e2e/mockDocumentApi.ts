@@ -34,9 +34,9 @@ function requestedRoom(request: IncomingMessage): string {
 	return explicit || roomCookieValue(request.headers.cookie) || DEFAULT_E2E_ROOM_ID;
 }
 
-const DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice-nextcloud\/document\/(\d+)$/;
-const RELAY_DOCUMENT_PATH = /^\/index\.php\/apps\/betteroffice-nextcloud\/relay\/document\/(\d+)$/;
-const RELAY_SEED_PATH = /^\/index\.php\/apps\/betteroffice-nextcloud\/relay\/seed\/(\d+)$/;
+const DOCUMENT_PATH = /^\/index\.php\/apps\/touchflows_betteroffice\/document\/(\d+)$/;
+const RELAY_DOCUMENT_PATH = /^\/index\.php\/apps\/touchflows_betteroffice\/relay\/document\/(\d+)$/;
+const RELAY_SEED_PATH = /^\/index\.php\/apps\/touchflows_betteroffice\/relay\/seed\/(\d+)$/;
 
 /**
  * Stands in for DocumentController (app/lib/Controller/DocumentController.php)

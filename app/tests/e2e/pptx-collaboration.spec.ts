@@ -333,7 +333,7 @@ test.describe('pptx: two browsers through the real relay', () => {
 	 */
 	test('a manual save after the relay has autosaved succeeds', async ({ browser, room }) => {
 		test.setTimeout(240_000);
-		const documentUrl = `${E2E_ORIGIN}/index.php/apps/betteroffice-nextcloud/document/3`;
+		const documentUrl = `${E2E_ORIGIN}/index.php/apps/touchflows_betteroffice/document/3`;
 		const etagOf = async (context: BrowserContext): Promise<string | null> =>
 			(await context.request.get(documentUrl)).headers()['etag'] ?? null;
 

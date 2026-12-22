@@ -100,7 +100,7 @@ test.describe('docx: collaboration session lifecycle', () => {
 	test('the first connection reuses the session resolved for the seed', async ({ page, room }) => {
 		const sessionRequests: string[] = [];
 		page.on('request', (outgoing) => {
-			if (outgoing.method() === 'POST' && outgoing.url().includes('/apps/betteroffice-nextcloud/collab/session/') && !outgoing.url().endsWith('/seed')) {
+			if (outgoing.method() === 'POST' && outgoing.url().includes('/apps/touchflows_betteroffice/collab/session/') && !outgoing.url().endsWith('/seed')) {
 				sessionRequests.push(outgoing.url());
 			}
 		});

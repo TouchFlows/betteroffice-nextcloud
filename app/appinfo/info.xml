@@ -1,13 +1,14 @@
 <?xml version="1.0"?>
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
-	<id>betteroffice-nextcloud</id>
-	<name>BetterOffice</name>
+	<id>touchflows_betteroffice</id>
+	<name>TouchFlows Editor for BetterOffice files</name>
 	<summary>Edit and collaborate on DOCX, XLSX and PPTX files natively in Nextcloud</summary>
 	<description><![CDATA[Edit DOCX, XLSX and PPTX files natively in Nextcloud Files, using BetterOffice's WebAssembly editors.
 Documents are opened and saved through your Nextcloud instance, with conflict detection when a file changed elsewhere.
-Live collaboration is optional: it needs the BetterOffice collaboration relay, which you host alongside Nextcloud.
-Without a relay, files open, edit and save as usual, and collaboration is unavailable.]]></description>
+Live collaboration is optional: it needs our self-hosted collaboration relay, which you host alongside Nextcloud.
+Without a relay, files open, edit and save as usual, and collaboration is unavailable.
+Built with BetterOffice. Not affiliated with or endorsed by the BetterOffice project.]]></description>
 	<version>0.3.0</version>
 	<licence>Apache-2.0</licence>
 	<author mail="betteroffice@touchflows.com" homepage="https://touchflows.com">TouchFlows</author>
@@ -26,7 +27,7 @@ Without a relay, files open, edit and save as usual, and collaboration is unavai
 		<database>sqlite</database>
 		<nextcloud min-version="31" max-version="35"/>
 	</dependencies>
-	<!-- Settings → Administration → BetterOffice (PLAN.md §4.A, §11). The
+	<!-- Settings → Administration → TouchFlows Editor (PLAN.md §4.A, §11). The
 	     version above is bumped with this block: Nextcloud registers settings
 	     classes on install/update, so an existing installation only picks them
 	     up after an upgrade. -->
@@ -36,9 +37,9 @@ Without a relay, files open, edit and save as usual, and collaboration is unavai
 	</settings>
 	<navigations>
 		<navigation>
-			<id>betteroffice-nextcloud</id>
-			<name>BetterOffice</name>
-			<route>betteroffice-nextcloud.page.index</route>
+			<id>touchflows_betteroffice</id>
+			<name>TouchFlows Editor</name>
+			<route>touchflows_betteroffice.page.index</route>
 			<icon>app.svg</icon>
 			<type>link</type>
 		</navigation>

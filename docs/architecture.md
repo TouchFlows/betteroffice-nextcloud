@@ -7,7 +7,7 @@ Nextcloud server
     |
     | HTTPS
     |
-    +---- apps/betteroffice-nextcloud/   (app/)      PHP backend + React/TS editor frontend
+    +---- apps/touchflows_betteroffice/   (app/)      PHP backend + React/TS editor frontend
     |
     +---- Native Nextcloud storage          files, permissions, locking, version history
 
@@ -44,7 +44,7 @@ Phase 3 so far: `RoomService` (keyed-HMAC room ids, §8.1), `CollaborationContro
 row and issues a token; `PUT .../collab/session/{fileId}/seed` is the
 atomic seed create-if-absent, §8.2), and `SharedSecretService` (the
 auto-generated secret shared with the relay, §8.5), `Settings\Admin` and
-`SettingsController` (Settings → Administration → BetterOffice: relay URL
+`SettingsController` (Settings → Administration → TouchFlows Editor: relay URL
 and secret, §4.A/§11), and the frontend's own collaboration wiring, now in
 all three editors. Still ahead: save coordination and conflict recovery (§9)
 in Phase 5 — every format joins its room, but nothing yet decides which of

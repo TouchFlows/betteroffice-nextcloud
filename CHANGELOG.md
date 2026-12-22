@@ -9,6 +9,19 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 ## [Unreleased]
 
+### Changed
+
+- `[app]` The app ID is now `touchflows_betteroffice`, and the app is named
+  "TouchFlows Editor for BetterOffice files" ("TouchFlows Editor" in menus and
+  settings). The App Store does not accept a hyphen in an app ID, and the plain
+  BetterOffice name belongs to the upstream project. Existing installations
+  must be moved by hand (see `docs/upgrade-and-rollback.md`).
+
+### Fixed
+
+- `[app]` The bundled fonts load again. Since the BetterOffice 0.7.1 upgrade
+  they were built as `.zst` files, which Nextcloud does not serve.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

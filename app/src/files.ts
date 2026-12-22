@@ -5,7 +5,7 @@ import { generateUrl } from '@nextcloud/router';
 /**
  * Every format the editor route can actually open. This list and the editors
  * behind the route are changed together: an action registered for a format
- * the editor cannot render would be a broken "Open with BetterOffice" entry
+ * the editor cannot render would be a broken "Open with TouchFlows Editor" entry
  * (PLAN.md §6.2 explicitly wants a reliable explicit action).
  */
 const SUPPORTED_MIMES = new Set([
@@ -18,7 +18,7 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path 
 
 registerFileAction({
 	id: 'betteroffice-open',
-	displayName: () => t('betteroffice-nextcloud', 'Open with BetterOffice'),
+	displayName: () => t('touchflows_betteroffice', 'Open with TouchFlows Editor'),
 	iconSvgInline: () => ICON,
 	enabled: (context) => context.nodes.every((node) => SUPPORTED_MIMES.has(node.mime)),
 	// Marking this the default action also gives these documents native
@@ -31,7 +31,7 @@ registerFileAction({
 		if (node.fileid === undefined) {
 			return false;
 		}
-		window.location.href = generateUrl('/apps/betteroffice-nextcloud/editor/{fileId}', { fileId: node.fileid });
+		window.location.href = generateUrl('/apps/touchflows_betteroffice/editor/{fileId}', { fileId: node.fileid });
 		return true;
 	},
 });

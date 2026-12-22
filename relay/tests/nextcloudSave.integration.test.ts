@@ -18,7 +18,7 @@ import { NC_SKIP, docxText, downloadedBytes, fileInfo, openSession, removeUpload
  * running instance; skipped unless `NC_TEST_URL` is set, so the normal suite
  * stays hermetic.
  *
- *   NC_TEST_URL       app base, e.g. http://127.0.0.1:8080/index.php/apps/betteroffice-nextcloud
+ *   NC_TEST_URL       app base, e.g. http://127.0.0.1:8080/index.php/apps/touchflows_betteroffice
  *   NC_TEST_DAV       WebDAV root, e.g. http://127.0.0.1:8080/remote.php/dav/files/alice
  *   NC_TEST_USER      Nextcloud user that owns the file (alice)
  *   NC_TEST_PASSWORD  that user's password

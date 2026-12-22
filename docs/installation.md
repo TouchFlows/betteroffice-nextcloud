@@ -19,13 +19,13 @@ works without the relay, but collaboration needs it.
 From the Nextcloud App Store, once it is listed:
 
 ```bash
-occ app:install betteroffice-nextcloud
+occ app:install touchflows_betteroffice
 ```
 
 From a release archive, unpack it into Nextcloud's `apps/` directory, then:
 
 ```bash
-occ app:enable betteroffice-nextcloud
+occ app:enable touchflows_betteroffice
 ```
 
 The app runs its database migrations on enable. Confirm with
@@ -81,12 +81,12 @@ save.
 
 ## 3. Connect the app to the relay
 
-In Nextcloud, go to **Settings → Administration → BetterOffice**.
+In Nextcloud, go to **Settings → Administration → TouchFlows Editor**.
 
 - **Relay URL:** the public `wss://` address from step 6, or set it with:
 
   ```bash
-  occ config:app:set betteroffice-nextcloud relay_url --value="wss://relay.example.com"
+  occ config:app:set touchflows_betteroffice relay_url --value="wss://relay.example.com"
   ```
 
 - **Collaboration secret:** copy the value shown on that page into the relay's

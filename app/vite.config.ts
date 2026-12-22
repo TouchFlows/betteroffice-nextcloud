@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * @nextcloud/vite-config rewrites @betteroffice/docx's wasm-bindgen asset
  * URLs from a plain `new URL(..., import.meta.url)` into
- * `window.OC.filePath("betteroffice-nextcloud", "", "assets/foo.wasm")`, so the asset
+ * `window.OC.filePath("touchflows_betteroffice", "", "assets/foo.wasm")`, so the asset
  * resolves correctly under Nextcloud's webroot/rewrite rules. That's correct
  * on the main thread, but @betteroffice/docx lazily loads its edit/parse
  * wasm *inside its own Web Worker* on first use (effectively: on first
@@ -32,9 +32,9 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 	// so the worker shipped unpatched and threw `ReferenceError: window is not
 	// defined` on the first save. Each literal captures its own quote
 	// character and closes with a matching backreference, so mixed styles
-	// (`"betteroffice-nextcloud", "", `assets/x.wasm``) still match too.
+	// (`"touchflows_betteroffice", "", `assets/x.wasm``) still match too.
 	const pattern =
-		/window\.OC\.filePath\(\s*(["'`])betteroffice-nextcloud\1\s*,\s*(["'`])\2\s*,\s*(["'`])([^"'`]+)\3\s*\)/g;
+		/window\.OC\.filePath\(\s*(["'`])touchflows_betteroffice\1\s*,\s*(["'`])\2\s*,\s*(["'`])([^"'`]+)\3\s*\)/g;
 	let patchedCalls = 0;
 	return {
 		name: 'betteroffice-patch-worker-wasm-asset-urls',
@@ -47,7 +47,7 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 				file.code = file.code.replace(
 					pattern,
 					(_match, _packageQuote, _webrootQuote, _pathQuote, path: string) =>
-						`(typeof window !== "undefined" ? window.OC.filePath("betteroffice-nextcloud","","${path}") : new URL("${path.split('/').pop()}", self.location.href).href)`,
+						`(typeof window !== "undefined" ? window.OC.filePath("touchflows_betteroffice","","${path}") : new URL("${path.split('/').pop()}", self.location.href).href)`,
 				);
 			}
 			// Nothing else in this repo builds a worker bundle and inspects it,
@@ -56,6 +56,31 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 			if (requireMatch && patchedCalls === 0) {
 				this.error(
 					'patchWorkerWasmAssetUrls() matched no window.OC.filePath(...) call in the worker bundle, so the worker would ship unpatched and throw "ReferenceError: window is not defined" on first save. The wasm asset URL rewrite emitted by @nextcloud/vite-config has likely changed shape (or the call is no longer minified the way this pattern expects) -- inspect the emitted worker chunk and update the pattern.',
+				);
+			}
+		},
+	};
+}
+
+/**
+ * The extensions Nextcloud's own .htaccess (and its documented nginx config)
+ * serve as static files. A request for anything else is rewritten to index.php
+ * and answered with a 404, which neither the build nor the e2e harness, whose
+ * server has no such list, would show.
+ */
+const SERVED_EXTENSIONS =
+	/\.(css|js|mjs|svg|gif|ico|jpg|jpeg|png|webp|html|otf|ttf|woff2?|map|webm|mp4|mp3|ogg|wav|flac|wasm|tflite)$/;
+
+function assertNextcloudServesAssets(): Plugin {
+	return {
+		name: 'betteroffice-assert-nextcloud-serves-assets',
+		generateBundle(_options, bundle) {
+			const blocked = Object.keys(bundle).filter(
+				(fileName) => !fileName.endsWith('.license') && !SERVED_EXTENSIONS.test(fileName),
+			);
+			if (blocked.length > 0) {
+				this.error(
+					`Nextcloud answers 404 for these files because of their extension: ${blocked.join(', ')}. Give them a served extension in assetFileNames.`,
 				);
 			}
 		},
@@ -71,7 +96,7 @@ export default createAppConfig(
 	},
 	{
 		config: defineConfig({
-			plugins: [react(), patchWorkerWasmAssetUrls()],
+			plugins: [react(), patchWorkerWasmAssetUrls(), assertNextcloudServesAssets()],
 			// @betteroffice/docx loads part of its engine in a Web Worker;
 			// the default iife worker format can't be code-split, which this
 			// multi-entry build otherwise requires.
@@ -106,9 +131,14 @@ export default createAppConfig(
 			},
 		}),
 		// Emit CSS as files, not JS strings. Inlined, the editor's stylesheet
-		// (@betteroffice/docx-react/styles.css) landed in betteroffice-nextcloud-settings.mjs,
+		// (@betteroffice/docx-react/styles.css) landed in touchflows_betteroffice-settings.mjs,
 		// which the editor page never loads, so the toolbar rendered unstyled.
-		// The editor loads css/betteroffice-nextcloud-editor.css instead (EditorController).
+		// The editor loads css/touchflows_betteroffice-editor.css instead (EditorController).
 		inlineCSS: false,
+		// @betteroffice/fonts ships zstd-compressed faces (*.ttf.zst), an extension
+		// Nextcloud does not serve (see SERVED_EXTENSIONS). The font loader decodes
+		// the bytes itself, so only the URL's extension has to change.
+		assetFileNames: (asset) =>
+			asset.names[0]?.endsWith('.zst') ? 'dist/[name]-[hash].zst.ttf' : undefined,
 	},
 );
