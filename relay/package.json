@@ -15,7 +15,7 @@
     "@betteroffice/docx": "0.7.1",
     "@betteroffice/pptx": "0.7.1",
     "@betteroffice/xlsx": "0.7.1",
-    "lib0": "0.2.120",
+    "lib0": "0.2.121",
     "mariadb": "3.5.5",
     "ws": "8.23.1",
     "y-protocols": "1.0.7",
