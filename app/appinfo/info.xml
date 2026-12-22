@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
-	<id>betteroffice</id>
+	<id>betteroffice-nextcloud</id>
 	<name>BetterOffice</name>
 	<summary>Edit and collaborate on DOCX, XLSX and PPTX files natively in Nextcloud</summary>
 	<description><![CDATA[Edit DOCX, XLSX and PPTX files natively in Nextcloud Files, using BetterOffice's WebAssembly editors.
@@ -36,9 +36,9 @@ Without a relay, files open, edit and save as usual, and collaboration is unavai
 	</settings>
 	<navigations>
 		<navigation>
-			<id>betteroffice</id>
+			<id>betteroffice-nextcloud</id>
 			<name>BetterOffice</name>
-			<route>betteroffice.page.index</route>
+			<route>betteroffice-nextcloud.page.index</route>
 			<icon>app.svg</icon>
 			<type>link</type>
 		</navigation>

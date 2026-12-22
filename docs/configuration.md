@@ -47,8 +47,8 @@ collaboration is unavailable. Clearing the field disables collaboration the
 same way. It is never hardcoded in source (PLAN.md §14).
 
 ```bash
-occ config:app:set betteroffice relay_url --value="wss://relay.example.com"
-occ config:app:set betteroffice relay_url --value=""   # disable collaboration
+occ config:app:set betteroffice-nextcloud relay_url --value="wss://relay.example.com"
+occ config:app:set betteroffice-nextcloud relay_url --value=""   # disable collaboration
 ```
 
 ### `collaboration_secret`
@@ -64,7 +64,7 @@ until the relay is updated with the new secret and restarted — that is the
 point of the button: it revokes a secret that has leaked.
 
 ```bash
-occ config:app:get betteroffice collaboration_secret
+occ config:app:get betteroffice-nextcloud collaboration_secret
 ```
 
 ## Hostnames

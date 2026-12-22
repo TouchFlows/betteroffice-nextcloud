@@ -15,7 +15,7 @@ use OCP\Settings\IIconSection;
  * section rather than in "Additional settings").
  */
 class Section implements IIconSection {
-	public const ID = 'betteroffice';
+	public const ID = 'betteroffice-nextcloud';
 
 	public function __construct(
 		private IL10N $l,
@@ -39,6 +39,6 @@ class Section implements IIconSection {
 	}
 
 	public function getIcon(): string {
-		return $this->urlGenerator->imagePath('betteroffice', 'app.svg');
+		return $this->urlGenerator->imagePath('betteroffice-nextcloud', 'app.svg');
 	}
 }

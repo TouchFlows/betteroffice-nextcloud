@@ -7,7 +7,7 @@ Nextcloud server
     |
     | HTTPS
     |
-    +---- apps/betteroffice/   (app/)      PHP backend + React/TS editor frontend
+    +---- apps/betteroffice-nextcloud/   (app/)      PHP backend + React/TS editor frontend
     |
     +---- Native Nextcloud storage          files, permissions, locking, version history
 

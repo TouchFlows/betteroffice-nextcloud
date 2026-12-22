@@ -53,7 +53,7 @@ CI does the same in `app-ci.yml`'s frontend job, using a MariaDB service
 container like `relay-ci.yml`.
 
 To actually run it inside Nextcloud: symlink or copy `app/` to
-`<nextcloud>/apps/betteroffice`, then `occ app:enable betteroffice`. As of
+`<nextcloud>/apps/betteroffice-nextcloud`, then `occ app:enable betteroffice-nextcloud`. As of
 Phase 3 this gets you: an "Open with BetterOffice" action for DOCX, XLSX and
 PPTX (also the double-click default), the editor page for all three formats,
 and read/save with ETag conflict detection. All three formats also have live
@@ -76,12 +76,12 @@ uses the same Playwright Chromium as `npm run test:e2e`.
 
 ```bash
 # 1. Mount and enable the app
-ln -s "$PWD/app" /path/to/nextcloud/apps/betteroffice
-php /path/to/nextcloud/occ app:enable betteroffice
+ln -s "$PWD/app" /path/to/nextcloud/apps/betteroffice-nextcloud
+php /path/to/nextcloud/occ app:enable betteroffice-nextcloud
 
 # 2. Point the app at the relay; give the relay the app's secret
-php /path/to/nextcloud/occ config:app:set betteroffice relay_url --value=ws://127.0.0.1:8788
-php /path/to/nextcloud/occ config:app:get betteroffice collaboration_secret   # generated on first read
+php /path/to/nextcloud/occ config:app:set betteroffice-nextcloud relay_url --value=ws://127.0.0.1:8788
+php /path/to/nextcloud/occ config:app:get betteroffice-nextcloud collaboration_secret   # generated on first read
 
 # 3. Share a DOCX with the second user; the file id is `item_source` in the reply
 curl -u alice:password -H 'OCS-APIRequest: true' \
@@ -109,7 +109,7 @@ npm run test:live
 ```
 
 `test:live` logs both accounts in through Nextcloud's own login form, opens
-`/apps/betteroffice/editor/<fileId>` in each, waits for the collaboration
+`/apps/betteroffice-nextcloud/editor/<fileId>` in each, waits for the collaboration
 status to reach `connected`, and asserts each editor lists the other
 participant with the role Nextcloud's share permissions gave them — `write`,
 or `read` plus the "read-only" badge for the read-only share — and with an

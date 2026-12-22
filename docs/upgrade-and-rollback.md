@@ -57,7 +57,7 @@ Tested on the relay test database (2026-12-18), with `tsx` and with the compiled
 
 ## App: upgrade
 
-The app is files under `/var/www/nextcloud/apps/betteroffice` (owned by
+The app is files under `/var/www/nextcloud/apps/betteroffice-nextcloud` (owned by
 `nextcloud:www-data`). Copy these runtime folders: `appinfo/`, `assets/`, `css/`, `dist/`, `img/`, `js/`, `lib/`, `templates/`, and `vendor/` (built with `composer install --no-dev`).
 Leaving one out breaks the app, not the server routes: without `templates/` the editor page returns 500 (`template file not found: template:editor`); without `dist/` the XLSX and PPTX editors fail to open (their WASM engines 404); without `assets/` the DOCX worker 404s.
 The live host also has an `l10n/` folder that is not in the repository; it was not checked against a build.

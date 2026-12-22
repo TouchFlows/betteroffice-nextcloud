@@ -18,7 +18,7 @@ class SectionTest extends TestCase {
 
 		// The settings form's getSection() names this same id, which is what
 		// puts the form in this section rather than in "Additional settings".
-		self::assertSame('betteroffice', $section->getID());
+		self::assertSame('betteroffice-nextcloud', $section->getID());
 	}
 
 	public function testNameIsTranslated(): void {
@@ -34,12 +34,12 @@ class SectionTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->expects(self::once())
 			->method('imagePath')
-			->with('betteroffice', 'app.svg')
-			->willReturn('/apps/betteroffice/img/app.svg');
+			->with('betteroffice-nextcloud', 'app.svg')
+			->willReturn('/apps/betteroffice-nextcloud/img/app.svg');
 
 		$section = new Section($this->createStub(IL10N::class), $urlGenerator);
 
-		self::assertSame('/apps/betteroffice/img/app.svg', $section->getIcon());
+		self::assertSame('/apps/betteroffice-nextcloud/img/app.svg', $section->getIcon());
 	}
 
 	public function testPriorityIsWithinTheRangeNextcloudRequires(): void {

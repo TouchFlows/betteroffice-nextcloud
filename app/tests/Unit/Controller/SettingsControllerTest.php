@@ -17,7 +17,7 @@ class SettingsControllerTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', 'wss://relay.example.com', true)
+			->with('betteroffice-nextcloud', 'relay_url', 'wss://relay.example.com', true)
 			->willReturn(true);
 		$appConfig->method('getValueString')->willReturn('wss://relay.example.com');
 
@@ -41,7 +41,7 @@ class SettingsControllerTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', '', true)
+			->with('betteroffice-nextcloud', 'relay_url', '', true)
 			->willReturn(true);
 		$appConfig->method('getValueString')->willReturn('');
 
@@ -69,7 +69,7 @@ class SettingsControllerTest extends TestCase {
 		?SharedSecretService $secret = null,
 	): SettingsController {
 		return new SettingsController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			new RelayConfigService($appConfig),
 			$secret ?? $this->createStub(SharedSecretService::class),

@@ -43,7 +43,7 @@ before(async () => {
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
 	const address = server.address();
 	if (address === null || typeof address === 'string') throw new Error('no port');
-	baseUrl = `http://127.0.0.1:${address.port}/index.php/apps/betteroffice`;
+	baseUrl = `http://127.0.0.1:${address.port}/index.php/apps/betteroffice-nextcloud`;
 });
 
 after(() => new Promise<void>((resolve) => server.close(() => resolve())));
@@ -69,7 +69,7 @@ test('readOriginal sends a source-purpose request for the acting user and return
 	const original = await gateway().readOriginal(TARGET);
 	assert.equal(original.etag, '"etag-1"');
 	assert.equal(seen[0].method, 'GET');
-	assert.equal(seen[0].url, '/index.php/apps/betteroffice/relay/document/1');
+	assert.equal(seen[0].url, '/index.php/apps/betteroffice-nextcloud/relay/document/1');
 	const claims = requestClaims(seen[0].headers.authorization);
 	assert.deepEqual(claims, { purpose: 'source', sub: 'alice', fid: 1, roomId: 'room-1', exp: claims.exp });
 });

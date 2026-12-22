@@ -91,7 +91,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 	// one the replica opens with, or one browser would carry two histories.
 	const clientId = useMemo(() => 1 + Math.floor(Math.random() * 0x7ffffffe), []);
 	const authorName = useMemo(
-		() => getCurrentUser()?.displayName ?? getCurrentUser()?.uid ?? t('betteroffice', 'Someone'),
+		() => getCurrentUser()?.displayName ?? getCurrentUser()?.uid ?? t('betteroffice-nextcloud', 'Someone'),
 		[],
 	);
 
@@ -109,7 +109,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 				setDocument(loaded);
 			} catch {
 				if (!cancelled) {
-					setLoadError(t('betteroffice', 'Could not open this file.'));
+					setLoadError(t('betteroffice-nextcloud', 'Could not open this file.'));
 				}
 			}
 		})();
@@ -274,7 +274,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 	if (document === undefined) {
 		return (
 			<p className="betteroffice-save-status" role="status">
-				{t('betteroffice', 'Opening…')}
+				{t('betteroffice-nextcloud', 'Opening…')}
 			</p>
 		);
 	}
@@ -283,7 +283,7 @@ export function PptxEditorApp({ fileId, fileName, readOnly, relayUrl = '', onRea
 	// while the handshake ran.
 	if (collaboration.phase === 'preparing') {
 		return (
-			<div className="betteroffice-editor-message">{t('betteroffice', 'Connecting to collaborators…')}</div>
+			<div className="betteroffice-editor-message">{t('betteroffice-nextcloud', 'Connecting to collaborators…')}</div>
 		);
 	}
 

@@ -3,7 +3,7 @@ import { diagnostic } from './diagnostics.js';
 import { LeaseRefusedError, StaleEtagError, type DocumentGateway, type OriginalDocument, type SaveTarget } from './saveRun.js';
 
 export interface HttpDocumentGatewayOptions {
-	/** The app's relay endpoints, e.g. `https://cloud.example/index.php/apps/betteroffice`. */
+	/** The app's relay endpoints, e.g. `https://cloud.example/index.php/apps/betteroffice-nextcloud`. */
 	baseUrl: string;
 	/** The secret the app and relay share; signs the relay's own requests. */
 	secret: string;

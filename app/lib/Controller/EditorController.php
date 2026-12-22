@@ -56,16 +56,16 @@ class EditorController extends Controller {
 
 		// @nextcloud/vite-config names the built chunk "betteroffice-editor.mjs" --
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
-		Util::addScript('betteroffice', 'betteroffice-editor');
-		Util::addStyle('betteroffice', 'style');
-		Util::addStyle('betteroffice', 'betteroffice-editor');
+		Util::addScript('betteroffice-nextcloud', 'betteroffice-editor');
+		Util::addStyle('betteroffice-nextcloud', 'style');
+		Util::addStyle('betteroffice-nextcloud', 'betteroffice-editor');
 
 		// Deployment configuration, not a constant (PLAN.md §14); empty until
 		// an admin sets it, which the frontend reads as "no collaboration
 		// configured" rather than an error.
 		$relayUrl = $this->relayConfig->getRelayUrl();
 
-		$response = new TemplateResponse('betteroffice', 'editor', [
+		$response = new TemplateResponse('betteroffice-nextcloud', 'editor', [
 			'fileId' => $fileId,
 			'fileName' => $file->getName(),
 			'readOnly' => !$file->isUpdateable(),

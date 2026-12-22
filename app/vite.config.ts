@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * @nextcloud/vite-config rewrites @betteroffice/docx's wasm-bindgen asset
  * URLs from a plain `new URL(..., import.meta.url)` into
- * `window.OC.filePath("betteroffice", "", "assets/foo.wasm")`, so the asset
+ * `window.OC.filePath("betteroffice-nextcloud", "", "assets/foo.wasm")`, so the asset
  * resolves correctly under Nextcloud's webroot/rewrite rules. That's correct
  * on the main thread, but @betteroffice/docx lazily loads its edit/parse
  * wasm *inside its own Web Worker* on first use (effectively: on first
@@ -32,7 +32,7 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 	// so the worker shipped unpatched and threw `ReferenceError: window is not
 	// defined` on the first save. Each literal captures its own quote
 	// character and closes with a matching backreference, so mixed styles
-	// (`"betteroffice", "", `assets/x.wasm``) still match too.
+	// (`"betteroffice-nextcloud", "", `assets/x.wasm``) still match too.
 	const pattern =
 		/window\.OC\.filePath\(\s*(["'`])betteroffice\1\s*,\s*(["'`])\2\s*,\s*(["'`])([^"'`]+)\3\s*\)/g;
 	let patchedCalls = 0;
@@ -47,7 +47,7 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 				file.code = file.code.replace(
 					pattern,
 					(_match, _packageQuote, _webrootQuote, _pathQuote, path: string) =>
-						`(typeof window !== "undefined" ? window.OC.filePath("betteroffice","","${path}") : new URL("${path.split('/').pop()}", self.location.href).href)`,
+						`(typeof window !== "undefined" ? window.OC.filePath("betteroffice-nextcloud","","${path}") : new URL("${path.split('/').pop()}", self.location.href).href)`,
 				);
 			}
 			// Nothing else in this repo builds a worker bundle and inspects it,

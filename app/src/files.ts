@@ -18,7 +18,7 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path 
 
 registerFileAction({
 	id: 'betteroffice-open',
-	displayName: () => t('betteroffice', 'Open with BetterOffice'),
+	displayName: () => t('betteroffice-nextcloud', 'Open with BetterOffice'),
 	iconSvgInline: () => ICON,
 	enabled: (context) => context.nodes.every((node) => SUPPORTED_MIMES.has(node.mime)),
 	// Marking this the default action also gives these documents native
@@ -31,7 +31,7 @@ registerFileAction({
 		if (node.fileid === undefined) {
 			return false;
 		}
-		window.location.href = generateUrl('/apps/betteroffice/editor/{fileId}', { fileId: node.fileid });
+		window.location.href = generateUrl('/apps/betteroffice-nextcloud/editor/{fileId}', { fileId: node.fileid });
 		return true;
 	},
 });

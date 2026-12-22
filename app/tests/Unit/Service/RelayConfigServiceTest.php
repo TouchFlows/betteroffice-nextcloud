@@ -16,7 +16,7 @@ class RelayConfigServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('getValueString')
-			->with('betteroffice', 'relay_url', '', true)
+			->with('betteroffice-nextcloud', 'relay_url', '', true)
 			->willReturn('wss://relay.example.com');
 
 		$service = new RelayConfigService($appConfig);
@@ -50,7 +50,7 @@ class RelayConfigServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', 'wss://relay.example.com', true)
+			->with('betteroffice-nextcloud', 'relay_url', 'wss://relay.example.com', true)
 			->willReturn(true);
 
 		(new RelayConfigService($appConfig))->setRelayUrl("  wss://relay.example.com\n");
@@ -65,7 +65,7 @@ class RelayConfigServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', 'wss://relay.example.com/relay', true)
+			->with('betteroffice-nextcloud', 'relay_url', 'wss://relay.example.com/relay', true)
 			->willReturn(true);
 
 		(new RelayConfigService($appConfig))->setRelayUrl('wss://relay.example.com/relay//');
@@ -80,7 +80,7 @@ class RelayConfigServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', $url, true)
+			->with('betteroffice-nextcloud', 'relay_url', $url, true)
 			->willReturn(true);
 
 		(new RelayConfigService($appConfig))->setRelayUrl($url);
@@ -99,7 +99,7 @@ class RelayConfigServiceTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects(self::once())
 			->method('setValueString')
-			->with('betteroffice', 'relay_url', '', true)
+			->with('betteroffice-nextcloud', 'relay_url', '', true)
 			->willReturn(true);
 
 		(new RelayConfigService($appConfig))->setRelayUrl('   ');

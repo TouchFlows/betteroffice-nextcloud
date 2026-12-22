@@ -28,6 +28,6 @@ export function relayEnvironment(): Record<string, string> {
 		BETTEROFFICE_RELAY_SHARED_SECRET: TEST_SHARED_SECRET,
 		BETTEROFFICE_RELAY_ALLOWED_ORIGIN: TEST_RELAY_ORIGIN,
 		// The relay saves through the mocked app's relay endpoints, as in production.
-		BETTEROFFICE_RELAY_APP_URL: `${TEST_RELAY_ORIGIN}/index.php/apps/betteroffice`,
+		BETTEROFFICE_RELAY_APP_URL: `${TEST_RELAY_ORIGIN}/index.php/apps/betteroffice-nextcloud`,
 	};
 }

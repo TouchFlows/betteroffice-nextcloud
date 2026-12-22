@@ -44,7 +44,7 @@ const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 15_000];
 /** How often the presence roster is re-read while connected (§8.6). */
 const PRESENCE_REFRESH_MS = 5_000;
 function documentUrl(fileId: number): string {
-	return generateUrl('/apps/betteroffice/document/{fileId}', { fileId });
+	return generateUrl('/apps/betteroffice-nextcloud/document/{fileId}', { fileId });
 }
 
 export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorRef }: EditorAppProps) {
@@ -77,7 +77,7 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 	// browser.
 	const clientId = useMemo(() => 1 + Math.floor(Math.random() * 0x7ffffffe), []);
 	const authorName = useMemo(
-		() => getCurrentUser()?.displayName ?? getCurrentUser()?.uid ?? t('betteroffice', 'Someone'),
+		() => getCurrentUser()?.displayName ?? getCurrentUser()?.uid ?? t('betteroffice-nextcloud', 'Someone'),
 		[],
 	);
 
@@ -99,7 +99,7 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 				setEtag(response.headers.etag as string);
 			})
 			.catch(() => {
-				if (!cancelled) setLoadError(t('betteroffice', 'Could not open this document.'));
+				if (!cancelled) setLoadError(t('betteroffice-nextcloud', 'Could not open this document.'));
 			});
 		return () => {
 			cancelled = true;
@@ -186,7 +186,7 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 		setDecisionError(undefined);
 		try {
 			await axios.post(
-				generateUrl('/apps/betteroffice/conflicts/{conflictId}/resolve', { conflictId: openConflictId }),
+				generateUrl('/apps/betteroffice-nextcloud/conflicts/{conflictId}/resolve', { conflictId: openConflictId }),
 				new URLSearchParams({ decision }),
 			);
 			window.location.reload();
@@ -194,8 +194,8 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 			setDeciding(false);
 			setDecisionError(
 				isAxiosError(error) && error.response?.status === 409
-					? t('betteroffice', 'The file changed again. Reload the page and decide again.')
-					: t('betteroffice', 'The decision could not be saved. Try again.'),
+					? t('betteroffice-nextcloud', 'The file changed again. Reload the page and decide again.')
+					: t('betteroffice-nextcloud', 'The decision could not be saved. Try again.'),
 			);
 		}
 	};
@@ -315,10 +315,10 @@ export function EditorApp({ fileId, fileName, readOnly, relayUrl = '', onEditorR
 		return <div className="betteroffice-editor-message">{loadError}</div>;
 	}
 	if (!documentBuffer) {
-		return <div className="betteroffice-editor-message">{t('betteroffice', 'Loading…')}</div>;
+		return <div className="betteroffice-editor-message">{t('betteroffice-nextcloud', 'Loading…')}</div>;
 	}
 	if (collaboration.phase === 'preparing') {
-		return <div className="betteroffice-editor-message">{t('betteroffice', 'Connecting to collaborators…')}</div>;
+		return <div className="betteroffice-editor-message">{t('betteroffice-nextcloud', 'Connecting to collaborators…')}</div>;
 	}
 
 	return (
@@ -371,20 +371,20 @@ function ConflictBanner({
 	return (
 		<div className="betteroffice-conflict-banner" role="alert">
 			<p>
-				{t('betteroffice', 'This document changed outside BetterOffice. Your collaborative edits were kept as a copy beside it.')}
+				{t('betteroffice-nextcloud', 'This document changed outside BetterOffice. Your collaborative edits were kept as a copy beside it.')}
 			</p>
 			{hasOpenConflict ? (
 				<div className="betteroffice-conflict-banner__actions">
 					<button type="button" disabled={deciding} onClick={() => onDecide('replace')}>
-						{t('betteroffice', 'Replace the document with the recovered copy')}
+						{t('betteroffice-nextcloud', 'Replace the document with the recovered copy')}
 					</button>
 					<button type="button" disabled={deciding} onClick={() => onDecide('keep')}>
-						{t('betteroffice', 'Keep the document as it is')}
+						{t('betteroffice-nextcloud', 'Keep the document as it is')}
 					</button>
 				</div>
 			) : (
 				<button type="button" onClick={() => window.location.reload()}>
-					{t('betteroffice', 'Reload to continue')}
+					{t('betteroffice-nextcloud', 'Reload to continue')}
 				</button>
 			)}
 			{error ? <p>{error}</p> : null}
@@ -395,10 +395,10 @@ function ConflictBanner({
 function SaveStatusBanner({ status }: { status: SaveStatus }) {
 	if (status === 'idle') return null;
 	const messages: Record<Exclude<SaveStatus, 'idle'>, string> = {
-		saving: t('betteroffice', 'Saving…'),
-		saved: t('betteroffice', 'All changes saved'),
-		conflict: t('betteroffice', 'This file was modified elsewhere. Reload the page before saving again.'),
-		error: t('betteroffice', 'Save failed. Try again.'),
+		saving: t('betteroffice-nextcloud', 'Saving…'),
+		saved: t('betteroffice-nextcloud', 'All changes saved'),
+		conflict: t('betteroffice-nextcloud', 'This file was modified elsewhere. Reload the page before saving again.'),
+		error: t('betteroffice-nextcloud', 'Save failed. Try again.'),
 	};
 	return <div className={`betteroffice-save-status betteroffice-save-status--${status}`}>{messages[status]}</div>;
 }

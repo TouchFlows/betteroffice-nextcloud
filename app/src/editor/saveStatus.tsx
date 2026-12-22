@@ -11,10 +11,10 @@ export type SaveStatus = 'idle' | 'saving' | 'saved' | 'conflict' | 'error';
 export function SaveStatusLine({ status }: { status: SaveStatus }) {
 	const text = {
 		idle: '',
-		saving: t('betteroffice', 'Saving…'),
-		saved: t('betteroffice', 'Saved'),
-		conflict: t('betteroffice', 'This file changed on the server. Reload before saving again.'),
-		error: t('betteroffice', 'Could not save this file.'),
+		saving: t('betteroffice-nextcloud', 'Saving…'),
+		saved: t('betteroffice-nextcloud', 'Saved'),
+		conflict: t('betteroffice-nextcloud', 'This file changed on the server. Reload before saving again.'),
+		error: t('betteroffice-nextcloud', 'Could not save this file.'),
 	}[status];
 
 	if (text === '') {

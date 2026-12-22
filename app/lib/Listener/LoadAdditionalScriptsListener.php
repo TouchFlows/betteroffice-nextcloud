@@ -30,6 +30,6 @@ class LoadAdditionalScriptsListener implements IEventListener {
 
 		// @nextcloud/vite-config names the built chunk "betteroffice-files.mjs" --
 		// JSResourceLocator looks for the exact filename passed, app-id prefix included.
-		Util::addScript('betteroffice', 'betteroffice-files');
+		Util::addScript('betteroffice-nextcloud', 'betteroffice-files');
 	}
 }

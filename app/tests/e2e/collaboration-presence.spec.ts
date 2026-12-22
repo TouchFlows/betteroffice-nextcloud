@@ -40,7 +40,7 @@ test.describe('docx: presence token refresh', () => {
 			// observed directly rather than inferred from the roster alone.
 			const sessionRequests: string[] = [];
 			alice.on('request', (outgoing) => {
-				if (outgoing.method() === 'POST' && outgoing.url().includes('/apps/betteroffice/collab/session/')) {
+				if (outgoing.method() === 'POST' && outgoing.url().includes('/apps/betteroffice-nextcloud/collab/session/')) {
 					sessionRequests.push(outgoing.url());
 				}
 			});

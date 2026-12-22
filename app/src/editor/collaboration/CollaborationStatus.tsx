@@ -38,7 +38,7 @@ export function CollaborationStatusBar({
 	if (state.phase === 'preparing') {
 		return (
 			<div className="betteroffice-collaboration-status" data-collaboration-status="preparing">
-				{t('betteroffice', 'Connecting to collaborators…')}
+				{t('betteroffice-nextcloud', 'Connecting to collaborators…')}
 			</div>
 		);
 	}
@@ -50,7 +50,7 @@ export function CollaborationStatusBar({
 				data-collaboration-synced="0"
 				data-collaboration-peers="0"
 			>
-				{t('betteroffice', 'Live collaboration is unavailable right now — you are editing on your own. Saving still works.')}
+				{t('betteroffice-nextcloud', 'Live collaboration is unavailable right now — you are editing on your own. Saving still works.')}
 			</div>
 		);
 	}
@@ -64,8 +64,8 @@ export function CollaborationStatusBar({
 			data-collaboration-peers={state.peers}
 		>
 			{live
-				? t('betteroffice', 'Live collaboration — {count} other editor(s) here', { count: state.peers })
-				: t('betteroffice', 'Reconnecting to collaborators…')}
+				? t('betteroffice-nextcloud', 'Live collaboration — {count} other editor(s) here', { count: state.peers })
+				: t('betteroffice-nextcloud', 'Reconnecting to collaborators…')}
 			{live && <PresenceList participants={participants} />}
 		</div>
 	);
@@ -96,7 +96,7 @@ export function PresenceList({ participants }: { participants: PresenceParticipa
 					<span className="betteroffice-collaboration-presence__name">{participant.name}</span>
 					{participant.role === 'read' && (
 						<span className="betteroffice-collaboration-presence__role">
-							{t('betteroffice', 'read-only')}
+							{t('betteroffice-nextcloud', 'read-only')}
 						</span>
 					)}
 				</li>

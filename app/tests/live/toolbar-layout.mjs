@@ -60,7 +60,7 @@ async function run() {
 			page.click('#submit-form, button[type="submit"]'),
 		]);
 
-		await page.goto(`${origin}/index.php/apps/betteroffice/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
+		await page.goto(`${origin}/index.php/apps/betteroffice-nextcloud/editor/${fileId}`, { waitUntil: 'domcontentloaded' });
 		const rail = page.locator('.oox-toolbar-rail').first();
 		await rail.waitFor({ state: 'visible', timeout: EDITOR_TIMEOUT_MS });
 

@@ -42,7 +42,7 @@ class DocumentControllerTest extends TestCase {
 			->with('alice', 42, self::anything(), '"etag-1"')
 			->willThrowException(new FileAccessDeniedException('File 42 is not writable by alice'));
 
-		$controller = new DocumentController('betteroffice', $request, $userSession, $documents);
+		$controller = new DocumentController('betteroffice-nextcloud', $request, $userSession, $documents);
 
 		$response = $controller->save(42);
 
@@ -76,7 +76,7 @@ class DocumentControllerTest extends TestCase {
 			->with('alice', 42)
 			->willThrowException(new FileAccessDeniedException('File 42 is not readable by alice'));
 
-		$controller = new DocumentController('betteroffice', $request, $userSession, $documents);
+		$controller = new DocumentController('betteroffice-nextcloud', $request, $userSession, $documents);
 
 		$response = $controller->read(42);
 

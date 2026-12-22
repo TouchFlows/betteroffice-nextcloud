@@ -70,7 +70,7 @@ class CollaborationControllerTest extends TestCase {
 			->willReturn('signed-token');
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$fileAccess,
@@ -121,7 +121,7 @@ class CollaborationControllerTest extends TestCase {
 		$rooms->method('issueToken')->willReturn('signed-token');
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$fileAccess,
@@ -141,7 +141,7 @@ class CollaborationControllerTest extends TestCase {
 		$rooms->expects(self::never())->method('issueToken');
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$this->createStub(FileAccessService::class),
@@ -182,7 +182,7 @@ class CollaborationControllerTest extends TestCase {
 		$relaySeeds->expects(self::once())->method('build')->with('room-1', 'file bytes')->willReturn('built-seed');
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$this->createStub(FileAccessService::class),
@@ -222,7 +222,7 @@ class CollaborationControllerTest extends TestCase {
 		$relaySeeds->expects(self::never())->method('build');
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$this->createStub(FileAccessService::class),
@@ -258,7 +258,7 @@ class CollaborationControllerTest extends TestCase {
 		$relaySeeds->method('build')->willThrowException(new RelaySeedException('down'));
 
 		$controller = new CollaborationController(
-			'betteroffice',
+			'betteroffice-nextcloud',
 			$this->createStub(IRequest::class),
 			$userSession,
 			$this->createStub(FileAccessService::class),

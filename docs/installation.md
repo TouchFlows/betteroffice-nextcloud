@@ -25,7 +25,7 @@ occ app:install betteroffice
 From a release archive, unpack it into Nextcloud's `apps/` directory, then:
 
 ```bash
-occ app:enable betteroffice
+occ app:enable betteroffice-nextcloud
 ```
 
 The app runs its database migrations on enable. Confirm with
@@ -86,7 +86,7 @@ In Nextcloud, go to **Settings → Administration → BetterOffice**.
 - **Relay URL:** the public `wss://` address from step 6, or set it with:
 
   ```bash
-  occ config:app:set betteroffice relay_url --value="wss://relay.example.com"
+  occ config:app:set betteroffice-nextcloud relay_url --value="wss://relay.example.com"
   ```
 
 - **Collaboration secret:** copy the value shown on that page into the relay's
