@@ -1,8 +1,8 @@
-# BetterOffice for Nextcloud
+# TouchFlows BetterOffice
 
 Open, edit and save Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) files directly in Nextcloud Files, with optional real-time collaboration through a relay you host.
 
-BetterOffice is an open-source Nextcloud app. It uses [BetterOffice](https://betteroffice.dev/)'s browser-based editors. Files open and save through your own Nextcloud server. If a file changed elsewhere while you were editing, the save is refused and you get a conflict, not an overwritten file.
+TouchFlows BetterOffice is an open-source Nextcloud app, built with [BetterOffice](https://betteroffice.dev/)'s browser-based editors. It is not affiliated with or endorsed by the BetterOffice project. Files open and save through your own Nextcloud server. If a file changed elsewhere while you were editing, the save is refused and you get a conflict, not an overwritten file.
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=github)](https://github.com/sponsors/marktamis)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buy-me-a-coffee&logoColor=000)](https://buymeacoffee.com/marktamis)
@@ -26,11 +26,11 @@ BetterOffice is an open-source Nextcloud app. It uses [BetterOffice](https://bet
 ## Install the Nextcloud app
 
 1. Download the release archive, or build it from source (`app/` folder, `npm ci && npm run build`, then `composer install --no-dev`).
-2. Unpack the `betteroffice` folder into Nextcloud's `apps/` directory, with the same owner as the other apps (for example `www-data`).
+2. Unpack the `touchflows_betteroffice` folder into Nextcloud's `apps/` directory, with the same owner as the other apps (for example `www-data`).
 3. Enable the app and check the schema:
 
    ```bash
-   occ app:enable betteroffice
+   occ app:enable touchflows_betteroffice
    occ status
    ```
 
@@ -72,7 +72,7 @@ Without a relay, documents still open, edit and save. Only live collaboration ne
 
    Run it with `.env` loaded. [Upgrade and rollback](docs/upgrade-and-rollback.md#relay-database-migrations) has the exact command.
 5. Run it under systemd with [`relay/deploy/betteroffice-relay.service`](relay/deploy/betteroffice-relay.service). Copy it to `/etc/systemd/system/`, adjust the paths and the account, then `systemctl enable --now betteroffice-relay`.
-6. Serve the relay on a public `wss://` address that proxies to its local port (8787 by default). In Nextcloud, go to **Settings → Administration → BetterOffice**, set the relay URL, and copy the shared secret into the relay's `.env`. Restart the relay.
+6. Serve the relay on a public `wss://` address that proxies to its local port (8787 by default). In Nextcloud, go to **Settings → Administration → TouchFlows BetterOffice**, set the relay URL, and copy the shared secret into the relay's `.env`. Restart the relay.
 
 Check the relay with `curl -s -o /dev/null -w '%{http_code}' https://relay.example.com/ready`. It must return `200`. Full details are in [installation](docs/installation.md).
 

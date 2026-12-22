@@ -1,4 +1,4 @@
-# BetterOffice exclusions for OWASP CRS under Coraza (SPOA / SecRule format).
+# TouchFlows BetterOffice exclusions for OWASP CRS under Coraza (SPOA / SecRule format).
 #
 # Use only if your WAF blocks BetterOffice saves. Office files are raw binary
 # (DOCX, XLSX, PPTX are zip archives) and CRS scores them as attacks. Each rule
@@ -12,25 +12,25 @@
 #      Rule 9100001 turns the whole engine off for its route, which is broader than
 #      the other two. Replace it with ruleRemoveById once you know the IDs.
 
-# Raw DOCX/XLSX/PPTX save (PUT /apps/betteroffice/document/{id}). The optional
+# Raw DOCX/XLSX/PPTX save (PUT /apps/touchflows_betteroffice/document/{id}). The optional
 # /index.php prefix matches URLs built without pretty URLs, which the relay uses.
 SecRule REQUEST_HEADERS:Host "@rx ^cloud\.example\.com(?::\d+)?$" \
     "id:9100001,phase:1,pass,nolog,chain"
     SecRule REQUEST_METHOD "@streq PUT" "chain"
-        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/betteroffice/document/\d+$" \
+        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/touchflows_betteroffice/document/\d+$" \
             "ctl:ruleEngine=Off"
 
-# Relay-backed save of raw Office bytes (PUT /apps/betteroffice/relay/document/{id}).
+# Relay-backed save of raw Office bytes (PUT /apps/touchflows_betteroffice/relay/document/{id}).
 SecRule REQUEST_HEADERS:Host "@rx ^cloud\.example\.com(?::\d+)?$" \
     "id:9100002,phase:1,pass,nolog,chain"
     SecRule REQUEST_METHOD "@streq PUT" "chain"
-        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/betteroffice/relay/document/\d+$" \
+        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/touchflows_betteroffice/relay/document/\d+$" \
             "ctl:ruleRemoveById=920250,ctl:ruleRemoveById=920270,ctl:ruleRemoveById=942100,ctl:ruleRemoveById=921150,ctl:ruleRemoveById=933180,ctl:ruleRemoveById=941100"
 
-# Collaboration seed, a workbook's bytes (POST /apps/betteroffice/collab/session/{id}/seed).
+# Collaboration seed, a workbook's bytes (POST /apps/touchflows_betteroffice/collab/session/{id}/seed).
 # The browser sends this as POST. The route table and frontend code both use POST.
 SecRule REQUEST_HEADERS:Host "@rx ^cloud\.example\.com(?::\d+)?$" \
     "id:9100003,phase:1,pass,nolog,chain"
     SecRule REQUEST_METHOD "@streq POST" "chain"
-        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/betteroffice/collab/session/\d+/seed$" \
+        SecRule REQUEST_URI "@rx ^(?:/index\.php)?/apps/touchflows_betteroffice/collab/session/\d+/seed$" \
             "ctl:ruleRemoveById=911100,ctl:ruleRemoveById=920420,ctl:ruleRemoveById=920250,ctl:ruleRemoveById=920270,ctl:ruleRemoveById=921150"
