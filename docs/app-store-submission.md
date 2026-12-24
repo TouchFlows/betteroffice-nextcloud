@@ -32,15 +32,20 @@ after requesting one.
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
       browser on 35 only. Upgrades between versions are not yet tested.
-- [ ] App Store-compatible release archive, built reproducibly, with
-      `vendor/` and `js/` bundled (neither is committed to this repo — see
-      `.gitignore` — both must exist in the release artifact). `assets/` and the
-      generated files in `css/` are ignored too, and must also be included.
-      No packaging script or release workflow exists yet.
+- [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
+      source maps or development dependencies, and fails above the store's 30 MiB
+      download limit. It is close to that limit, so check it on every BetterOffice
+      upgrade. Checked 2026-12-23 on `ba3ce2d`: `touchflows_betteroffice-0.3.1.tar.gz`
+      is 31,038,112 bytes (limit 31,457,280), 201 entries, no `.map` files, no
+      `.env` or key files, and `vendor/` holds only Composer's autoloader.
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
       touchflows_betteroffice` (the renamed app ID) has not been run; under the
       old ID, `occ integrity:check-app betteroffice` on the live host
-      (2026-12-18) reported "App signature not found".
+      (2026-12-18) reported "App signature not found". Blocked: the certificate
+      request PR for `touchflows_betteroffice` was submitted to
+      `nextcloud/app-certificate-requests` on 2026-12-23 and is waiting for
+      Nextcloud to issue the certificate. Then sign with `occ integrity:sign-app`
+      and check again.
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,
       committed under `docs/store-screenshots/`, hosted in the WordPress media
       library (all three URLs returned 200 on 2026-12-22) and listed as
@@ -66,10 +71,24 @@ after requesting one.
       at the repository root, outside `app/`, and covers the app, the relay and
       the repository together.
 - [ ] Official validation/linting tools run clean for the target Nextcloud
-      release. Not run: `occ app:check-code` needs Nextcloud's App Code Checker
-      app, which is not installed on the live host.
+      release. `occ app:check-code` is not an installable app: it was a built-in
+      command, retired in Nextcloud 23 in favour of static analysis (Nextcloud's
+      23 upgrade guide), and it is not defined on the live host (Nextcloud 34.0.3,
+      checked 2026-12-24). Static analysis is now Psalm 6.5 (`app/psalm.xml`,
+      `composer psalm`, the `php` job in `app-ci.yml`), passing on PHP 8.3 and
+      8.4 locally under `act` (2026-12-24). Not yet verified: a green run on GitHub.
 - [ ] Packaged app installs and upgrades cleanly, with no dev dependencies,
-      no secrets, no unsupported private Nextcloud APIs
+      no secrets, no unsupported private Nextcloud APIs. Clean install is covered
+      for 31–35 on Docker (`docs/compatibility.md`, 2026-12-18 and 2026-12-22:
+      install, enable, migrations, server routes; the editors were opened in a
+      browser on 35 only). Upgrade 0.3.0 → 0.3.1 was run on the live host
+      (vps2365, Nextcloud 34.0.3) on 2026-12-24: app disabled, folder swapped,
+      PHP-FPM reloaded, enabled. Afterwards: `occ status` maintenance false and
+      needsDbUpgrade false; `oc_migrations` lists the four migrations; the app
+      secret matches the relay's `.env`; relay `/ready` returned 200. The editor
+      page was not opened after the upgrade. The app was offline for a few
+      minutes during the swap. Not covered: a clean reinstall on the live host,
+      and an upgrade from Nextcloud 31–33.
 
 Do not claim App Store availability until the listing is approved and
 publicly accessible (§17 Phase 8, final line).

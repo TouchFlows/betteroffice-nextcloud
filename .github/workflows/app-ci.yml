@@ -51,6 +51,9 @@ jobs:
       - name: Coding standard
         run: composer cs:check
 
+      - name: Static analysis
+        run: composer psalm
+
       - name: Unit tests
         run: composer test:unit
 
