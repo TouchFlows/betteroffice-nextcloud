@@ -25,11 +25,9 @@ after requesting one.
       the `touchflows_betteroffice` ID (2026-12-22, exit 0).
       Re-validate before every submission:
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
-- [x] Correct app versioning (independent from the relay's — §2.1). `info.xml`,
-      `CHANGELOG.md` and `app/package.json` (with its lockfile) all say 0.3.0 on
-      `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
-      `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
-      no release tag. Bump and tag only with that release.
+- [x] App versioning, independent from the relay's (§2.1). `info.xml`,
+      `app/package.json` and `CHANGELOG.md` agree, and `app/scripts/package.sh`
+      refuses to build when they do not. The repository has no release tag yet.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
@@ -37,9 +35,11 @@ after requesting one.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
-      upgrade. Checked 2026-12-23 on `ba3ce2d`: `touchflows_betteroffice-0.3.1.tar.gz`
-      is 31,038,112 bytes (limit 31,457,280), 201 entries, no `.map` files, no
-      `.env` or key files, and `vendor/` holds only Composer's autoloader.
+- [x] Correct app versioning (independent from the relay's — §2.1). `info.xml`,
+      `CHANGELOG.md` and `app/package.json` (with its lockfile) all say 0.3.0 on
+      `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
+      `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
+      no release tag. Bump and tag only with that release.
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
       touchflows_betteroffice` (the renamed app ID) has not been run; under the
       old ID, `occ integrity:check-app betteroffice` on the live host
@@ -72,9 +72,8 @@ after requesting one.
       Open items remain in both files: connection-attempt rate limits, unexpired
       token replay, the §9.3 save race, the worker CDN URL, and relay data never
       pruned.
-- [ ] Release notes for the store. `CHANGELOG.md` has a 0.3.0 entry, but it sits
-      at the repository root, outside `app/`, and covers the app, the relay and
-      the repository together.
+- [x] Release notes: `CHANGELOG.md` is included in the archive, where the store
+      reads the entry for the released version.
 - [x] Official validation/linting tools run clean for the target Nextcloud
       release. `occ app:check-code` is not an installable app: it was a built-in
       command, retired in Nextcloud 23 in favour of static analysis (Nextcloud's

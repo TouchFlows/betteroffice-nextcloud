@@ -16,6 +16,7 @@ dist/
 /app/css/touchflows_betteroffice-editor.css
 /app/css/chunk-*.chunk.css
 /app/tests/e2e/.harness-dist/
+/app/build/
 
 # Relay build output and local secrets
 /relay/dist/

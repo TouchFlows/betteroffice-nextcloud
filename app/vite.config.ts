@@ -17,9 +17,9 @@ import { defineConfig, type Plugin } from 'vite';
  *
  * Patches only the worker-context fallback: on the main thread (where
  * `window.OC.filePath` is correct and already accounts for Nextcloud's
- * configured webroot) nothing changes; inside a worker, the wasm file is a
- * sibling of the worker's own script, so a relative URL off
- * `self.location.href` resolves it without needing `window` at all.
+ * configured webroot) nothing changes; inside a worker, whose script is in
+ * `assets/`, a URL relative to `self.location.href` resolves the file in
+ * `dist/` without needing `window` at all.
  */
 function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boolean } = {}): Plugin {
 	// Quote-agnostic on purpose. Vite 7's esbuild-based build emits the call
@@ -47,7 +47,7 @@ function patchWorkerWasmAssetUrls({ requireMatch = false }: { requireMatch?: boo
 				file.code = file.code.replace(
 					pattern,
 					(_match, _packageQuote, _webrootQuote, _pathQuote, path: string) =>
-						`(typeof window !== "undefined" ? window.OC.filePath("touchflows_betteroffice","","${path}") : new URL("${path.split('/').pop()}", self.location.href).href)`,
+						`(typeof window !== "undefined" ? window.OC.filePath("touchflows_betteroffice","","${path}") : new URL("../${path}", self.location.href).href)`,
 				);
 			}
 			// Nothing else in this repo builds a worker bundle and inspects it,
@@ -109,6 +109,12 @@ export default createAppConfig(
 				// a worker build that patches nothing is the exact regression
 				// that Vite 8's re-quoting introduced.
 				plugins: () => [patchWorkerWasmAssetUrls({ requireMatch: true })],
+				// Emit the engines where the main build puts them. By default the
+				// workers get their own identical copies in assets/, which doubles
+				// the app and takes the archive over the App Store's 30 MiB limit.
+				rolldownOptions: {
+					output: { assetFileNames: 'dist/[name]-[hash][extname]' },
+				},
 			},
 			optimizeDeps: {
 				// wasm-bindgen glue resolves its .wasm asset via

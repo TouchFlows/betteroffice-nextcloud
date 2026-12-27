@@ -9,6 +9,8 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
 ### Changed
 
 - `[app]` The app ID is now `touchflows_betteroffice`, and the app is named
@@ -24,6 +26,8 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
   an empty placeholder page.
 - `[repo]` The app ID migration steps keep the collaboration secret. Without
   `--lazy`, the app replaced it and live collaboration stopped.
+- `[app]` The app is about half its previous size. The editor engines were
+  included twice.
 
 ## [0.3.0] - 2026-12-18
 
