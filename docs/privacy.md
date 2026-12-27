@@ -1,56 +1,102 @@
 # Privacy
 
-What TouchFlows BetterOffice processes, where it stores it, and for how long.
-Checked against the code on 2026-12-22. This describes the software. Whoever
-runs the Nextcloud server and the relay is responsible for the data in them.
+What BetterOffice stores, where, who can see it, and how long it stays. This
+describes the code on `main` as of 2026-12-27. It is not legal advice, and the
+operator of an installation decides its own retention and any notices to users.
+For the security controls, see [security.md](security.md).
 
-## No third parties
+## Summary
 
-Documents are opened in the browser, by editors served from your own Nextcloud
-server. The app sends no document, telemetry or usage data to TouchFlows, to the
-BetterOffice project or to any other service. Fonts are bundled, and the test
-suite checks that the editors contact no Google or Bunny font host.
+- Documents are edited in the browser. While a document is open, its changes
+  pass through the collaboration relay and are stored in the relay's own
+  database.
+- The Nextcloud file stays the authoritative copy. Saves go through Nextcloud,
+  which checks the user's permissions and the file's ETag.
+- Nothing is sent to a third party by the app. The app has no analytics or
+  tracking. (The font worker bundles contain a CDN URL that is still being
+  checked; see "Open items".)
+- Stored document content is not deleted automatically. Rooms, their updates and
+  checkpoints stay in the relay database until an operator deletes them, and
+  removing the app does not drop its tables.
 
-## Without a relay
+## What is stored, and where
 
-The file stays in Nextcloud's own storage. The app reads and writes it as the
-signed-in user, and stores nothing else.
+### Nextcloud database (app tables)
 
-## With a relay
+| Table | What it holds | Notes |
+|---|---|---|
+| `oc_betteroffice_sessions` | Instance ID, file ID, format, room ID, ETags, status, save fence, epoch, timestamps | No user IDs. The room ID is a keyed HMAC, not the file path. |
+| `oc_betteroffice_sessions.seed` | A copy of the spreadsheet file, as a session base | Only for spreadsheet sessions. Cleared once the room empties after a save. Holds document content. |
+| `oc_betteroffice_conflicts` | Session ID, original and external ETags, conflict file ID, status | The conflict copy itself is a normal Nextcloud file in the user's folder. |
+| `oc_appconfig` (key `collaboration_secret`) | The secret the app and relay share for signing tokens | Stored unencrypted in Nextcloud's app config. Never sent to browsers. |
+| `oc_migrations` | Which of the app's migrations ran | |
 
-Live collaboration sends document content to the relay, which the administrator
-hosts.
+### Nextcloud audit log
 
-| Stored where | What | How long |
-| --- | --- | --- |
-| Relay database: `room_updates`, `room_checkpoints`, `room_bases` | The document's content and the edits made to it | **Until an administrator deletes it.** Deleting the file in Nextcloud does not remove it |
-| Relay memory | User ID, display name, avatar URL and role of each connected editor | While connected |
-| Relay log | Room IDs, errors and refused requests | As configured for the service's log |
-| Nextcloud database: `betteroffice_sessions` | File ID, room ID, ETags, times, and the document's initial content for the room | Until an administrator deletes it |
-| Nextcloud database: `betteroffice_conflicts` | File ID of a recovered copy, ETags, status and time | Until an administrator deletes it |
-| Nextcloud Files | A recovered copy, when a file changed outside the editor | Until the conflict is resolved or a user deletes the copy |
-| Nextcloud audit log, when it is enabled | User ID, file ID, room ID and ETags of each relay save | As configured in Nextcloud |
+Each save and each kept conflict copy is recorded as a Nextcloud critical-action
+event with the acting user, the file, the room and the ETags. These entries are
+written only when Nextcloud's admin audit log is enabled. They stay until the
+operator's audit log retention removes them.
 
-People in the same document see each other's display name, avatar and role.
+### Relay database (separate from Nextcloud)
 
-The collaboration token carries the user ID, display name, avatar URL and file
-ID. It is valid for five minutes and is part of the relay URL, so a proxy in
-front of the relay may write it to its access log.
+| Table | What it holds | Notes |
+|---|---|---|
+| `rooms` | Room ID, status, created and last-activity times | |
+| `room_updates` | Ordered collaborative edit updates (document content, as CRDT bytes) | Replaced by the checkpoint below, so it stays small. |
+| `room_checkpoints` | The compacted document state for each room | Document content. |
+| `room_bases` | For spreadsheets, the file bytes a room was built from | Document content. Removed only with its room. |
+| `room_save_leases` | Save lease holder, fence and expiry | Operational. |
 
-## Deleting data
+The relay's database is separate from Nextcloud's. The relay has no access to
+Nextcloud storage or its database. It gets document content only through the
+collaboration updates and the seed, which the app sends to it.
 
-There is no automatic clean-up yet. To remove one document's collaboration data,
-close every editor that has it open, find the room ID in the Nextcloud database,
-then delete the room from both databases. Edits that were not saved to the file
-are lost.
+### Logs
 
-```sql
--- Nextcloud database (adjust the oc_ prefix)
-SELECT room_id FROM oc_betteroffice_sessions WHERE file_id = <file id>;
-DELETE FROM oc_betteroffice_sessions WHERE file_id = <file id>;
+- The relay logs rejected connections with the room ID and the reason
+  (`malformed`, `bad-signature`, `expired`). It does not log tokens or document
+  content.
+- The app writes to Nextcloud's own log.
 
--- Relay database; updates, checkpoints and bases are deleted with the room
-DELETE FROM rooms WHERE room_id = '<room id>';
-```
+## Who can see what
 
-Database backups keep their own copies.
+- **Editors in a room** see the document content, and each other's display names
+  and presence. Display names come from the user's Nextcloud account through a
+  signed token. Nextcloud user IDs are not sent to other editors.
+- **Read-only participants** receive the document but cannot send edits.
+- **Nextcloud administrators** can read the audit log entries, if it is enabled,
+  and can read the `oc_betteroffice_*` tables and the app config.
+- **Operators of the relay** can read the relay database, which holds the document
+  content.
+
+## Retention
+
+- **Relay rooms are kept until deleted.** Nothing prunes `rooms`, `room_checkpoints`,
+  `room_bases` or old `room_updates` beyond the checkpoint compaction. An operator
+  who wants a retention period must delete rows by hand or add a job.
+- **Spreadsheet seeds** are cleared after the room empties following a save. Other
+  session rows are kept.
+- **Removing the app does not delete its data.** The app has no uninstall step, so
+  `oc_betteroffice_*` tables and the relay database are left in place after
+  `occ app:remove`. Delete them explicitly if that is the intent.
+- **Backups.** Database backups of Nextcloud and of the relay contain this content
+  for as long as the backups are kept.
+
+## Third parties
+
+- A search of the app and relay source found no analytics or error-reporting
+  service.
+- The app loads its font faces from its own bundle.
+- The relay and the app are operated by the installation's owner. Nothing is sent
+  to TouchFlows or to Nextcloud GmbH by the software itself.
+
+## Open items
+
+- The xlsx and pptx session worker bundles contain `https://cdn.jsdelivr.net/npm/`
+  as a font base URL. Whether they fetch from that CDN at runtime has not been
+  checked. If they do, document viewers' IP addresses reach the CDN.
+- No retention period is enforced for relay data (see "Retention").
+- Presence (display names and cursor positions) is relayed to the room. A search
+  of `relay/src/presence.ts` found no database writes, but this was not traced
+  end to end.

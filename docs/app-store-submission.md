@@ -35,11 +35,19 @@ after requesting one.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
-      upgrade.
+- [x] Correct app versioning (independent from the relay's — §2.1). `info.xml`,
+      `CHANGELOG.md` and `app/package.json` (with its lockfile) all say 0.3.0 on
+      `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
+      `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
+      no release tag. Bump and tag only with that release.
 - [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
       touchflows_betteroffice` (the renamed app ID) has not been run; under the
       old ID, `occ integrity:check-app betteroffice` on the live host
-      (2026-12-18) reported "App signature not found".
+      (2026-12-18) reported "App signature not found". Blocked: the certificate
+      request PR for `touchflows_betteroffice` was submitted to
+      `nextcloud/app-certificate-requests` on 2026-12-23 and is waiting for
+      Nextcloud to issue the certificate. Then sign with `occ integrity:sign-app`
+      and check again.
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,
       committed under `docs/store-screenshots/`, hosted in the WordPress media
       library (all three URLs returned 200 on 2026-12-22) and listed as
@@ -56,16 +64,40 @@ after requesting one.
 - [x] Source repository link (already in `info.xml`'s `<repository>`, pointing
       at `TouchFlows/betteroffice-nextcloud`)
 - [x] Support/issue-reporting links (`<bugs>`, already set to the new repo's issues)
-- [x] Privacy and security documentation (`docs/privacy.md`, `docs/security.md`),
-      checked against the code on 2026-12-22. Open points are listed there; the
-      main one is that the relay keeps document content until it is deleted by hand.
+- [x] Privacy and security documentation. `docs/security.md` was reviewed against
+      the code on 2026-12-27 and rewritten: signed tokens, Origin, read-only
+      enforcement, room-ID keying, the save lease and conflict copies are built,
+      and the open items are listed there. `docs/privacy.md` inventories what is
+      stored (Nextcloud tables, relay tables, logs), who can see it, and retention.
+      Open items remain in both files: connection-attempt rate limits, unexpired
+      token replay, the §9.3 save race, the worker CDN URL, and relay data never
+      pruned.
 - [x] Release notes: `CHANGELOG.md` is included in the archive, where the store
       reads the entry for the released version.
-- [ ] Official validation/linting tools run clean for the target Nextcloud
-      release. Not run: `occ app:check-code` needs Nextcloud's App Code Checker
-      app, which is not installed on the live host.
+- [x] Official validation/linting tools run clean for the target Nextcloud
+      release. `occ app:check-code` is not an installable app: it was a built-in
+      command, retired in Nextcloud 23 in favour of static analysis (Nextcloud's
+      23 upgrade guide), and it is not defined on the live host (Nextcloud 34.0.3,
+      checked 2026-12-24). Static analysis is now Psalm 6.5 (`app/psalm.xml`,
+      `composer psalm`, the `php` job in `app-ci.yml`), passing on PHP 8.3 and
+      8.4 locally under `act` (2026-12-24). Green on GitHub: app-ci run 51966366987 on
+      `a50b65e` (`main`, 2026-12-26), including the `php` job on 8.3 and 8.4.
 - [ ] Packaged app installs and upgrades cleanly, with no dev dependencies,
-      no secrets, no unsupported private Nextcloud APIs
+      no secrets, no unsupported private Nextcloud APIs. Clean install is covered
+      for 31–35 on Docker (`docs/compatibility.md`, 2026-12-18 and 2026-12-22:
+      install, enable, migrations, server routes; the editors were opened in a
+      browser on 35 only). Upgrade 0.3.0 → 0.3.1 was run on the live host
+      (vps2365, Nextcloud 34.0.3) on 2026-12-24: app disabled, folder swapped,
+      PHP-FPM reloaded, enabled. Afterwards: `occ status` maintenance false and
+      needsDbUpgrade false; `oc_migrations` lists the four migrations; the app
+      secret matches the relay's `.env`; relay `/ready` returned 200. The editor
+      page was not opened after the upgrade. The app was offline for a few
+      minutes during the swap. Clean reinstall on the live host was run on
+      2026-12-27: the 0.3.1 release archive (sha256 checked) was installed into an
+      empty folder after the old folder was moved aside and kept. Afterwards the app
+      reports 0.3.1, enabled, with `maintenance` false and `needsDbUpgrade` false.
+      The editor page was not opened after the reinstall, and the relay's `/ready`
+      was not re-checked. Not covered: an upgrade from Nextcloud 31–33.
 
 Do not claim App Store availability until the listing is approved and
 publicly accessible (§17 Phase 8, final line).

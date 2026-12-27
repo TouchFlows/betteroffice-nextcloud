@@ -160,12 +160,11 @@ test.describe('pptx: two browsers through the real relay', () => {
 				saved: boolean;
 				refused: number;
 			};
-			expect(state.saved).toBe(false);
-			// `saved` on its own can no longer tell the two outcomes apart: the
-			// mock refuses a `read` session's PUT with the server's own 403, so a
-			// viewer that started saving would leave the deck untouched too.
-			// `refused` counts those refusals, so zero is what shows the page
-			// never attempted a save rather than had one turned away.
+			// `saved` is not asserted here: it is true once *any* write lands, and
+			// the writer's own autosave of ' [for-viewer]' lands at a time that
+			// depends on the runner, so it cannot tell the viewer's save apart.
+			// `refused` counts the viewer's PUTs that the mock turned away with
+			// the server's 403; zero is what shows the page never attempted a save.
 			expect(state.refused, 'the read-only page attempted a save').toBe(0);
 
 			// And the writer sees the viewer as a read-only participant, from the
