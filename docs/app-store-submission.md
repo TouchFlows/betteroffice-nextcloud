@@ -25,9 +25,11 @@ after requesting one.
       the `touchflows_betteroffice` ID (2026-12-22, exit 0).
       Re-validate before every submission:
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
-- [ ] Correct app versioning (independent from the relay's — §2.1). `info.xml` and
-      `CHANGELOG.md` say 0.3.0, but `app/package.json` still says 0.1.0, and
-      the repository has no release tag.
+- [x] Correct app versioning (independent from the relay's — §2.1). `info.xml`,
+      `CHANGELOG.md` and `app/package.json` (with its lockfile) all say 0.3.0 on
+      `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
+      `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
+      no release tag. Bump and tag only with that release.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
@@ -70,13 +72,14 @@ after requesting one.
 - [ ] Release notes for the store. `CHANGELOG.md` has a 0.3.0 entry, but it sits
       at the repository root, outside `app/`, and covers the app, the relay and
       the repository together.
-- [ ] Official validation/linting tools run clean for the target Nextcloud
+- [x] Official validation/linting tools run clean for the target Nextcloud
       release. `occ app:check-code` is not an installable app: it was a built-in
       command, retired in Nextcloud 23 in favour of static analysis (Nextcloud's
       23 upgrade guide), and it is not defined on the live host (Nextcloud 34.0.3,
       checked 2026-12-24). Static analysis is now Psalm 6.5 (`app/psalm.xml`,
       `composer psalm`, the `php` job in `app-ci.yml`), passing on PHP 8.3 and
-      8.4 locally under `act` (2026-12-24). Not yet verified: a green run on GitHub.
+      8.4 locally under `act` (2026-12-24). Green on GitHub: app-ci run 51966366987 on
+      `a50b65e` (`main`, 2026-12-26), including the `php` job on 8.3 and 8.4.
 - [ ] Packaged app installs and upgrades cleanly, with no dev dependencies,
       no secrets, no unsupported private Nextcloud APIs. Clean install is covered
       for 31–35 on Docker (`docs/compatibility.md`, 2026-12-18 and 2026-12-22:
