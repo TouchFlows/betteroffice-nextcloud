@@ -64,11 +64,14 @@ after requesting one.
 - [x] Source repository link (already in `info.xml`'s `<repository>`, pointing
       at `TouchFlows/betteroffice-nextcloud`)
 - [x] Support/issue-reporting links (`<bugs>`, already set to the new repo's issues)
-- [ ] Privacy and security documentation (`docs/security.md` still says most of
-      §13 is unbuilt. It is out of date: it lists signed collaboration tokens,
-      Origin validation and read-only enforcement as missing, while
-      `CHANGELOG.md` records them as built. Review it against the code, then
-      close what is really open. There is no privacy documentation.)
+- [x] Privacy and security documentation. `docs/security.md` was reviewed against
+      the code on 2026-12-27 and rewritten: signed tokens, Origin, read-only
+      enforcement, room-ID keying, the save lease and conflict copies are built,
+      and the open items are listed there. `docs/privacy.md` inventories what is
+      stored (Nextcloud tables, relay tables, logs), who can see it, and retention.
+      Open items remain in both files: connection-attempt rate limits, unexpired
+      token replay, the §9.3 save race, the worker CDN URL, and relay data never
+      pruned.
 - [ ] Release notes for the store. `CHANGELOG.md` has a 0.3.0 entry, but it sits
       at the repository root, outside `app/`, and covers the app, the relay and
       the repository together.
@@ -90,8 +93,12 @@ after requesting one.
       needsDbUpgrade false; `oc_migrations` lists the four migrations; the app
       secret matches the relay's `.env`; relay `/ready` returned 200. The editor
       page was not opened after the upgrade. The app was offline for a few
-      minutes during the swap. Not covered: a clean reinstall on the live host,
-      and an upgrade from Nextcloud 31–33.
+      minutes during the swap. Clean reinstall on the live host was run on
+      2026-12-27: the 0.3.1 release archive (sha256 checked) was installed into an
+      empty folder after the old folder was moved aside and kept. Afterwards the app
+      reports 0.3.1, enabled, with `maintenance` false and `needsDbUpgrade` false.
+      The editor page was not opened after the reinstall, and the relay's `/ready`
+      was not re-checked. Not covered: an upgrade from Nextcloud 31–33.
 
 Do not claim App Store availability until the listing is approved and
 publicly accessible (§17 Phase 8, final line).

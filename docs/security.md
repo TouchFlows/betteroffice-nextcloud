@@ -1,104 +1,116 @@
 # Security
 
-Status: most of PLAN.md §13 is unbuilt. This document tracks what's
-required, what exists, and what doesn't yet — it is not a claim that the
-relay or app are currently safe to expose. See [SECURITY.md](../SECURITY.md)
-at the repo root for how to report a vulnerability.
+This document says what the relay and the app do today for PLAN.md §13, what is
+still open, and where each claim is enforced. It is not a claim that the relay or
+app is safe to expose beyond what is listed under "Still open". For how to report
+a vulnerability, see [SECURITY.md](../SECURITY.md). For what data is stored where,
+see [privacy.md](privacy.md).
 
-## Required, not yet implemented
+Checked against the code on 2026-12-27 (`main`).
 
-- HTTPS/WSS termination in front of both services (deployment concern, not
-  app/relay code — see `docs/installation.md` once it covers this).
-- Strict Origin validation on the relay's WebSocket upgrade. The Phase 0 PoC
-  relay (`poc/relay/`) uses a wildcard CORS header for local dev only; this
-  must never reach a real deployment.
-- Signed, short-lived collaboration tokens (§8.5): Nextcloud authenticates
-  the user, the app backend checks file permissions and issues a token, the
-  relay verifies it and authorises only the room it names. None of this
-  exists yet — the Phase 0 relay trusts any client that can reach it.
-- Read-only enforcement at the relay, not just the editor UI (§8.5: "The
-  relay must enforce permissions server-side").
-- Connection-attempt rate limits per user or per address. Frame rate is
-  limited per socket (`BETTEROFFICE_RELAY_FRAMES_PER_SECOND`, `..._FRAME_BURST`),
-  message size is capped at 16 MiB, and the per-user connection and per-room
-  participant caps are enforced at connect.
-- Protection against replayed expired tokens and room-ID enumeration.
-- Audit logging for saves and conflicts is implemented
-  (`RelaySaveService::audit()`): each save and each kept conflict copy is
-  dispatched as a Nextcloud `CriticalActionPerformedEvent` naming the acting
-  user, file, room and ETags. Entries reach a file only when Nextcloud's admin
-  audit log is enabled.
-- Dependency vulnerability monitoring (Dependabot is configured — see
-  `.github/dependabot.yml` — but review its findings, don't assume a green
-  Dependabot means nothing to fix).
+## Relay (`relay/`)
 
-## Known accepted gaps (Phase 0 finding, tracked here so they aren't lost)
+Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/src/config.ts`:
 
-- `@nextcloud/vite-config`'s own transitive dev-dependency tree still
-  carries `npm audit` findings, but the surface is now one chain and seven
-  low-severity entries: `@nextcloud/vite-config` →
-  `vite-plugin-node-polyfills` → `node-stdlib-browser` → `crypto-browserify`
-  → `browserify-sign`/`create-ecdh` → `elliptic`. All of it is build-only
-  tooling that is never shipped to users, and `npm audit --omit=dev` is
-  clean for `app/`, `relay/` and `poc/`. npm reports no available fix, and
-  there is no longer a downgrade to trade for one: the older findings
-  (picomatch, minimatch) came in through `vite-plugin-dts`, which Vite 8's
-  `@nextcloud/vite-config` 3 dropped — the remaining `minimatch` in the lock
-  is the pinned override the bullet below describes. Re-check on every
-  dependency bump; do not silently suppress the audit in CI.
-- `@nextcloud/files`' `webdav` dependency pulls in a vulnerable `minimatch`
-  (GHSA-g3hv-75wg-m249, ReDoS) as a *production* dependency, not a dev-tooling
-  one. `webdav` asks for `^9.0.9`, and 9.0.9 — the newest 9.x — is still
-  inside the advisory's affected range: the fix landed only in 11.0.1, so no
-  9.x release clears it. That chain is now the *only* consumer of `minimatch`
-  in the lockfile; the `vite-plugin-dts` ones went with Vite 8. It is pinned
-  to 11.0.10 via `app/package.json`'s `overrides`, not left open, and that pin
-  is what keeps `npm audit --omit=dev` clean. The two-major jump is safe
-  because `webdav` makes exactly one call, `minimatch(path, glob,
-  { matchBase: true })`, and 11.x still exports `minimatch` and still honours
-  `matchBase`. No bump can retire the pin either: `@nextcloud/files` 4.1.1
-  and `webdav` 5.11.0 are the newest published versions of both, and `webdav`
-  still declares `^9.0.9`. Re-check whenever either one is bumped.
+- **Origin.** The WebSocket upgrade and the HTTP routes accept exactly one origin,
+  `BETTEROFFICE_RELAY_ALLOWED_ORIGIN`, and no wildcard. Any other origin is
+  dropped at the upgrade. Origin is a browser-supplied header, so it limits
+  which pages can reach the relay; it does not authenticate anyone.
+- **Signed, short-lived tokens.** Every connection and every HTTP request needs a
+  collaboration token: HS256 HMAC over the header and payload, compared in
+  constant time (`timingSafeEqual`), with `exp`, `roomId` and `role` checked. Tokens
+  are issued by the app (`app/lib/Service/RoomService.php`) and expire after five
+  minutes.
+- **Room-level authorisation.** The token's `roomId` must equal the room in the
+  URL, or the upgrade is dropped.
+- **Read-only enforcement.** A read-only token cannot send edit frames. The relay
+  closes that socket with 1008 and does not apply the frame.
+- **Replay of expired tokens.** A token past `exp` is refused. This covers expired
+  tokens only (see "Still open").
+- **Room-ID enumeration.** Room IDs are HMAC-SHA256 of the instance, file, format
+  and epoch, keyed with the collaboration secret (`RoomService::computeRoomId`).
+  They cannot be guessed or reused across installations.
+- **Frame size and rate.** A frame over 16 MiB is closed with 1009. Each socket
+  has a token bucket (`BETTEROFFICE_RELAY_FRAMES_PER_SECOND`, default 100, with
+  burst `BETTEROFFICE_RELAY_FRAME_BURST`, default 300); past it the socket is closed
+  with 1008.
+- **Connections and participants.** Open connections per user are capped
+  (`BETTEROFFICE_RELAY_MAX_CONNECTIONS_PER_USER`, default 10; excess gets HTTP 429).
+  Participants per room are capped at connect (`BETTEROFFICE_RELAY_MAX_PARTICIPANTS`,
+  default 50).
+- **Presence identity.** The name shown to other editors comes from the signed
+  token, never from the client.
+- **Save coordination.** A save needs a save lease with a fencing token. The lease
+  is a conditional database update, so two relay instances cannot both hold it,
+  and expiry is read from the database clock (`relay/src/saveLease.ts`). A stale
+  fence is rejected.
+- **SQL.** Every query passes values as parameters (`?`).
+- **Logging.** Rejected connections are logged with the room ID and the reason
+  (`malformed`, `bad-signature`, `expired`); tokens are not logged.
+- **Shutdown.** On SIGTERM the relay stops accepting connections and closes open
+  sockets before exiting (`relay/src/server.ts`).
 
-Both gaps above are enforced, not just recorded. `npm audit --omit=dev` runs
-on every workflow, in a step that fails its job instead of warning:
-"Dependency audit (shipped bundle only — fails the build)" in
-`.github/workflows/app-ci.yml` and `.github/workflows/poc-ci.yml`, and
-"Dependency audit (shipped service only — fails the build)" in
-`.github/workflows/relay-ci.yml`. `poc-ci.yml` needs its own copy because it
-is path-filtered to `poc/**`, which neither of the other two workflows ever
-sees. Each of the three is followed by a dev-inclusive `npm audit` that warns
-only — that is where the low findings above surface, so a warning annotation
-next to a green step is the expected shape, not a broken check.
+## App (`app/`)
 
-## File access boundary
+- **File access.** `FileAccessService` resolves a file ID only through the
+  requesting user's own folder (`getUserFolder($userId)->getById($fileId)`). A file
+  ID the user cannot reach finds nothing.
+- **Permissions on every request.** `DocumentController` rechecks
+  `isReadable()` and `isUpdateable()` on each request. Nothing is cached across
+  requests, so a revoked permission stops further writes.
+- **ETag on save.** A save needs a matching `If-Match` ETag. A stale ETag refuses
+  the write and does not overwrite. The conflict is kept as a conflict copy
+  (`ConflictService`, `betteroffice_conflicts`), and the user decides what to do
+  with it (`ConflictController`).
+- **Audit logging.** Each save and each kept conflict copy is dispatched as a
+  Nextcloud `CriticalActionPerformedEvent` naming the acting user, file, room and
+  ETags (`RelaySaveService::audit()`). Entries reach a file only when Nextcloud's
+  admin audit log is enabled.
+- **Collaboration secret.** Generated on first use and stored in Nextcloud's app
+  config (`SharedSecretService`). It is shared with the relay out of band and never
+  sent to the browser.
+- **Editor CSP.** The editor page sets its own Content-Security-Policy
+  (`EditorContentSecurityPolicy`), which allows the relay origin in `connect-src`.
+- **Fonts.** The editor loads its font faces from the app's own bundle
+  (`app/src/editor/fonts.ts`), not from a CDN. See "Still open" for the worker
+  bundles.
 
-The app must never grant file access beyond what Nextcloud's own
-permission/share model already allows (PLAN.md §6.3). Implemented as of
-Phase 2: `FileAccessService` resolves a file ID only through the requesting
-user's own folder (`getUserFolder($userId)->getById($fileId)`), so changing
-the file ID in a request to one the user has no share/ownership access to
-simply finds nothing — it was never a path to someone else's file in the
-first place, not an access check bolted on afterward. `DocumentController`
-rechecks `isReadable()`/`isUpdateable()` on every single request (nothing is
-cached across requests), satisfying "recheck permissions before every save"
-and "permission revocation must invalidate further writes" by construction.
-Save additionally requires a matching ETag (`If-Match` header) — a stale one
-refuses the write (§9.3) rather than overwriting, though the recoverable
-conflict copy §9.5 describes isn't built yet (Phase 5); today a conflict
-just refuses and tells the user, with no automatic recovery path.
+## Dependencies
 
-Still open: saving is still the single-editor path Phase 2 built. Every
-format now joins its file's room, so concurrent editors converge on the
-content, but two of them saving the same file race for it and only the ETag
-check keeps the later write from clobbering silently — the §9.2
-leader/fencing step is not built. Nor is there an
-authentication/authorisation boundary between the app and the relay yet
-(that's the whole "Required, not yet implemented" list above).
+- `npm audit --omit=dev` fails the build in `app-ci.yml`, `relay-ci.yml` and
+  `poc-ci.yml` on any production advisory. The dev-inclusive audit only warns.
+- Dependabot is configured (`.github/dependabot.yml`). Its findings are reviewed,
+  not assumed to be clear.
+- Accepted build-only findings: the `@nextcloud/vite-config` dev chain still
+  carries low-severity advisories (`elliptic` through `vite-plugin-node-polyfills`).
+  npm reports no fix, and the chain is not shipped.
+- Accepted production finding, pinned: `@nextcloud/files` pulls in `webdav`, which
+  depends on `minimatch` (GHSA-g3hv-75wg-m249, ReDoS). `webdav` only accepts
+  `^9.0.9`, and that range is still in the advisory. `app/package.json` overrides it
+  to 11.0.10, which is outside the advisory, so `npm audit --omit=dev` is clean. Re-check
+  this whenever `@nextcloud/files` or `webdav` changes.
 
-## The relay's trust boundary
+## Still open
 
-The relay is an exposed public service by design (§13) and must never need
-direct access to Nextcloud's document storage or database (§5.2, §4.C). It
-receives only document-session metadata and the CRDT update stream — never
-file paths, user credentials, or Nextcloud's own database connection.
+- **Connection-attempt rate limits.** Nothing limits how often one user or one
+  address can try to connect. The per-user connection cap bounds open sockets, not
+  attempts.
+- **Replay of unexpired tokens.** Each token carries a `jti`, but the relay does not
+  record used IDs. A token that is captured can be replayed until it expires, up to
+  five minutes later.
+- **Save race window (PLAN §9.3).** The ETag check and the write are not atomic:
+  `DocumentService::save()` calls `File::putContent()`, which takes its own lock.
+  A concurrent write between the check and the write can be overwritten. The save
+  lease decides which relay may write but does not close this window. Closing it
+  needs an exclusive storage lock, verified against a live Nextcloud instance first.
+- **Worker font base URL.** The xlsx and pptx session worker bundles
+  (`app/assets/*SessionWorker-*.js`) contain `https://cdn.jsdelivr.net/npm/` as a
+  font base URL. The editor configures its own fonts, but whether these workers
+  fetch from that CDN at runtime has not been checked.
+- **Transport.** HTTPS and WSS are a deployment concern (HAProxy in front of both
+  services). The live Nextcloud host is served over HTTPS. The relay's WSS endpoint
+  has not been re-verified for this document.
+- **Relay data is not pruned.** Document content is kept in the relay database
+  (`room_updates`, `room_checkpoints`, `room_bases`) with no retention job, and it
+  survives an app removal. See [privacy.md](privacy.md).
+- **Monitoring.** No runtime alerting exists for rejected-token or rate-limit spikes.
