@@ -72,8 +72,7 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
 - **Editor CSP.** The editor page sets its own Content-Security-Policy
   (`EditorContentSecurityPolicy`), which allows the relay origin in `connect-src`.
 - **Fonts.** The editor loads its font faces from the app's own bundle
-  (`app/src/editor/fonts.ts`), not from a CDN. See "Still open" for the worker
-  bundles.
+  (`app/src/editor/fonts.ts`). The workers do not, see "Still open".
 
 ## Dependencies
 
@@ -103,10 +102,13 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
   A concurrent write between the check and the write can be overwritten. The save
   lease decides which relay may write but does not close this window. Closing it
   needs an exclusive storage lock, verified against a live Nextcloud instance first.
-- **Worker font base URL.** The xlsx and pptx session worker bundles
-  (`app/assets/*SessionWorker-*.js`) contain `https://cdn.jsdelivr.net/npm/` as a
-  font base URL. The editor configures its own fonts, but whether these workers
-  fetch from that CDN at runtime has not been checked.
+- **Worker font CDN.** The xlsx and pptx session workers bundle the
+  `@betteroffice/fonts` loader, which fetches a missing font pack from
+  `cdn.jsdelivr.net` by default. The app disables nothing in the workers: it calls
+  `configureDefaultFonts` only on the main thread (`app/src/editor/fonts.ts`). Calling
+  `configureFontCdn({ baseUrl: false })` in the worker entry would close this, but
+  it is a code change and is not made here. Whether a session triggers a download
+  has not been tested.
 - **Transport.** HTTPS and WSS are a deployment concern (HAProxy in front of both
   services). The live Nextcloud host is served over HTTPS. The relay's WSS endpoint
   has not been re-verified for this document.
