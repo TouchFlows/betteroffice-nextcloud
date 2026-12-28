@@ -11,7 +11,7 @@ TouchFlows BetterOffice is an open-source Nextcloud app, built with [BetterOffic
 
 - Running on TouchFlows' own Nextcloud server.
 - Not yet listed in the Nextcloud App Store. Install it from a release archive for now.
-- Tested on Nextcloud 31 to 35. See [compatibility](docs/compatibility.md).
+- Tested on Nextcloud 31 to 35 for install, save and stale-save refusal, and upgrade from 0.3.0 on 31 to 33. The DOCX, XLSX and PPTX editors were opened in a browser on 35 only. See [compatibility](docs/compatibility.md).
 - Changes are recorded in the [changelog](CHANGELOG.md).
 
 ## Requirements
