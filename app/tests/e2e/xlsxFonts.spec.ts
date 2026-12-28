@@ -23,3 +23,26 @@ test('xlsx: the workbook contacts no external font host', async ({ page, room })
 
 	expect(externalFontRequests).toEqual([]);
 });
+
+/**
+ * The accepted fallback (docs/privacy.md, docs/security.md): a font pack the
+ * app does not bundle is fetched from jsDelivr. This CJK workbook must make that
+ * request, so the decision stays visible. If the fallback is ever turned off,
+ * this assertion should change with the docs.
+ */
+const JSDELIVR_HOST = /^https:\/\/cdn\.jsdelivr\.net\//;
+
+test('xlsx: CJK text fetches its missing font pack from jsDelivr (accepted fallback)', async ({ page, room }) => {
+	const cdnRequests: string[] = [];
+	page.on('request', (request) => {
+		if (JSDELIVR_HOST.test(request.url())) cdnRequests.push(request.url());
+	});
+
+	await loadEditorPage(page, '/?fileId=7&fileName=showcase-cjk-font.xlsx&format=xlsx', async () => {
+		await expect(page.getByRole('application', { name: 'Spreadsheet editor' })).toBeVisible({ timeout: 15_000 });
+	});
+	await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible();
+	await page.waitForTimeout(10_000);
+
+	expect(cdnRequests.some((url) => url.includes('@betteroffice/fonts-cjk@'))).toBe(true);
+});

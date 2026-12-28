@@ -49,6 +49,11 @@ export default defineConfig({
 				path: sample('showcase-remote-font.xlsx'),
 				mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			},
+			{
+				fileId: 7,
+				path: sample('showcase-cjk-font.xlsx'),
+				mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			},
 		]),
 		mockCollaborationApi(),
 	],
