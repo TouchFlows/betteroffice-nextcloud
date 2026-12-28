@@ -131,4 +131,5 @@ first.
   only the requirement, not a config file.
 - Installation on PostgreSQL or SQLite.
 - A fresh install from the App Store listing. Until the app is listed, the
-  install steps above have not been run from the store.
+  install steps above have not been run from the store. Sections 1 and 4.2 were
+  run from the release archive on Nextcloud 35.0.3 (`docs/compatibility.md`).

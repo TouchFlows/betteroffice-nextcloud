@@ -31,7 +31,8 @@ after requesting one.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
-      browser on 35 only. Upgrades between versions are not yet tested.
+      browser on 35 only. The 0.3.0 → 0.3.1 upgrade was tested on 31–33 (server
+      routes only, 2026-12-28). Upgrades from other versions are not tested.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
