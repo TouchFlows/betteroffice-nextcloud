@@ -35,6 +35,22 @@ a PPTX each: enable, 4 migrations, read 200, save 200, stale save 409, editor
 page 200, no error log lines. On 35.0.3 the three editors were also opened in
 Chromium: they rendered, and every bundled font loaded.
 
+Upgrade from 0.3.0 to 0.3.1, tested 2026-12-28 on Nextcloud 31.0.14, 32.0.15 and
+33.0.12 (the same images as above, MariaDB 11.8). Each run installed the 0.3.0
+tree that ran on the live host (`app-0.3.0.tgz`, sha256 checked), read and saved
+a DOCX, then swapped in the 0.3.1 release archive (sha256 checked) using the
+steps in `docs/upgrade-and-rollback.md`, without `occ upgrade`, and restarted the
+container in place of a PHP-FPM reload.
+
+| Nextcloud | Before 0.3.1: read / save / stale save | After 0.3.1: `needsDbUpgrade` | Migrations | After: read / save / stale save | Error log lines |
+| --- | --- | --- | --- | --- | --- |
+| 31.0.14 | 200 / 200 / 409 | false | 4 | 200 / 200 / 409 | 0 |
+| 32.0.15 | 200 / 200 / 409 | false | 4 | 200 / 200 / 409 | 0 |
+| 33.0.12 | 200 / 200 / 409 | false | 4 | 200 / 200 / 409 | 0 |
+
+This covers the server routes only. The editors were not opened in a browser on
+these versions, and the relay was not part of the test.
+
 Production runs Nextcloud 34.0.3 on PHP 8.4. The 34 image runs PHP 8.5, so
 the live PHP version was not the one tested for 34.
 
