@@ -97,7 +97,8 @@ after requesting one.
       empty folder after the old folder was moved aside and kept. Afterwards the app
       reports 0.3.1, enabled, with `maintenance` false and `needsDbUpgrade` false.
       The editor page was not opened after the reinstall, and the relay's `/ready`
-      was not re-checked. Not covered: an upgrade from Nextcloud 31–33.
+      was not re-checked. Upgrade from 0.3.0 to 0.3.1 on Nextcloud 31, 32 and 33 passed
+      on 2026-12-28 (server routes only; `docs/compatibility.md`).
 
 Do not claim App Store availability until the listing is approved and
 publicly accessible (§17 Phase 8, final line).
