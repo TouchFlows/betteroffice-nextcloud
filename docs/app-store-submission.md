@@ -55,8 +55,10 @@ after requesting one.
       submission. Description and feature list
       drafted in `docs/app-store-listing.md`.
 - [x] Installation/configuration/upgrade instructions drafted (`docs/installation.md`,
-      `docs/configuration.md`, `docs/upgrade-and-rollback.md`). Install steps from the
-      store listing are not yet run.
+      `docs/configuration.md`, `docs/upgrade-and-rollback.md`). Install steps 1 and
+      4.2 (install, enable, open and save DOCX, XLSX and PPTX in the editor) were run
+      on Nextcloud 35.0.3 on Docker on 2026-12-28 (`docs/compatibility.md`). Relay
+      steps (2 and 3) and two-browser collaboration (4.3) were not run.
 - [x] Compatibility information (declared in `info.xml` and tested in
       `docs/compatibility.md`)
 - [x] Licence information (Apache-2.0 — already correct in `info.xml` and

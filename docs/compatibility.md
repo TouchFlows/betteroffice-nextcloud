@@ -51,6 +51,16 @@ container in place of a PHP-FPM reload.
 This covers the server routes only. The editors were not opened in a browser on
 these versions, and the relay was not part of the test.
 
+Install steps from `docs/installation.md` (section 1 and section 4.2), tested
+2026-12-28 on Nextcloud 35.0.3 (`nextcloud:35`, MariaDB 11.8, PHP 8.5 image): the
+0.3.1 release archive was unpacked into `apps/` and enabled with `occ app:enable`
+(maintenance false, needsDbUpgrade false). A DOCX, an XLSX and a PPTX were then
+opened in the editor in headless Chromium. Each loaded (`document` route 200), and
+after an edit Ctrl+S sent a `PUT` that returned 200. The Nextcloud log had no error
+or warning lines. The first-run welcome app was disabled on this throwaway instance,
+since its dialog covered the editor. Not covered: the relay (section 2 and 3), and
+two-browser collaboration (section 4.3).
+
 Production runs Nextcloud 34.0.3 on PHP 8.4. The 34 image runs PHP 8.5, so
 the live PHP version was not the one tested for 34.
 
