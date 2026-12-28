@@ -20,7 +20,7 @@ TouchFlows BetterOffice is an open-source Nextcloud app, built with [BetterOffic
 | --- | --- |
 | Nextcloud | 31 to 35, with MariaDB |
 | PHP | 8.3 or newer |
-| App collaboration (optional) | A relay: Node.js 22 and MariaDB 11.8 or newer |
+| App collaboration (optional) | A relay: Node.js 20, 22 or 24 and MariaDB 11.8 or newer |
 | Browser | A current evergreen browser |
 
 ## Install the Nextcloud app
