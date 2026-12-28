@@ -99,8 +99,11 @@ collaboration updates and the seed, which the app sends to it.
   `configureDefaultFonts` on the main thread (`app/src/editor/fonts.ts`), so the
   main thread and the workers both keep the default. Only `@betteroffice/fonts-latin`
   is installed; the other packs come from the CDN when a document needs them.
-  Whether a spreadsheet or presentation session actually triggers a download has
-  not been tested. If it does, the viewer's IP address reaches jsDelivr.
+  Tested 2026-12-28: a spreadsheet with Japanese, Chinese and Korean text fetches
+  `fonts-cjk@0.6.0/assets/NotoSansJP-Regular.otf.zst` from jsDelivr, so the viewer's
+  IP address reaches jsDelivr for such documents. Documents with Latin text only did
+  not fetch (`showcase.xlsx`, `showcase-remote-font.xlsx`, both pptx samples).
+  The e2e test `xlsx: CJK text fetches its missing font pack` pins this.
   Decision (2026-12-28): the fallback stays. The packs are not bundled, because
   `@betteroffice/fonts-intl` (2.2 MB compressed) and `@betteroffice/fonts-cjk`
   (57.5 MB) would not fit the store's 30 MiB archive limit, which the 0.3.1

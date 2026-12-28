@@ -109,7 +109,8 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
   Decision (2026-12-28): the fallback stays. The other packs cannot be bundled, since
   the intl and CJK packs do not fit the store's 30 MiB archive limit. Turning the
   fallback off would make non-Latin text fail to load. Whether a session triggers a
-  download has not been tested.
+  download is confirmed for CJK text (tested 2026-12-28, see `docs/privacy.md`), and the
+  e2e test `xlsx: CJK text fetches its missing font pack` pins it.
 - **Transport.** HTTPS and WSS are a deployment concern (HAProxy in front of both
   services). The live Nextcloud host is served over HTTPS. The relay's WSS endpoint
   has not been re-verified for this document.
