@@ -95,10 +95,12 @@ collaboration updates and the seed, which the app sends to it.
 - Font downloads from jsDelivr. The `@betteroffice/fonts` loader, bundled in the
   xlsx and pptx session workers, fetches a font pack from `cdn.jsdelivr.net` when
   that pack is not installed, unless `configureFontCdn({ baseUrl: false })` is
-  called. The app configures fonts only on the main thread
-  (`app/src/editor/fonts.ts`), so the workers keep the default. Whether a
-  spreadsheet or presentation session actually triggers a download has not been
-  tested. If it does, the viewer's IP address reaches jsDelivr.
+  called. The app never calls `configureFontCdn`: it only calls
+  `configureDefaultFonts` on the main thread (`app/src/editor/fonts.ts`), so the
+  main thread and the workers both keep the default. Only `@betteroffice/fonts-latin`
+  is installed; the other packs come from the CDN when a document needs them.
+  Whether a spreadsheet or presentation session actually triggers a download has
+  not been tested. If it does, the viewer's IP address reaches jsDelivr.
 - No retention period is enforced for relay data (see "Retention").
 - Presence (display names and cursor positions) is relayed to the room. A search
   of `relay/src/presence.ts` found no database writes, but this was not traced

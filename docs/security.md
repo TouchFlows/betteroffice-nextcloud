@@ -104,11 +104,11 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
   needs an exclusive storage lock, verified against a live Nextcloud instance first.
 - **Worker font CDN.** The xlsx and pptx session workers bundle the
   `@betteroffice/fonts` loader, which fetches a missing font pack from
-  `cdn.jsdelivr.net` by default. The app disables nothing in the workers: it calls
-  `configureDefaultFonts` only on the main thread (`app/src/editor/fonts.ts`). Calling
-  `configureFontCdn({ baseUrl: false })` in the worker entry would close this, but
-  it is a code change and is not made here. Whether a session triggers a download
-  has not been tested.
+  `cdn.jsdelivr.net` by default. The app never calls `configureFontCdn`, so the main
+  thread has the same fallback. Only `@betteroffice/fonts-latin` is installed. Turning
+  the fallback off without installing the other packs would make non-Latin text fail
+  to load, so the fix needs a decision: install the packs (new dependencies) or accept
+  the loss. Whether a session triggers a download has not been tested.
 - **Transport.** HTTPS and WSS are a deployment concern (HAProxy in front of both
   services). The live Nextcloud host is served over HTTPS. The relay's WSS endpoint
   has not been re-verified for this document.
