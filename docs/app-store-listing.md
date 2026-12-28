@@ -57,7 +57,7 @@ Only features covered by tests or by the compatibility runs are listed.
 - Nextcloud 31 to 35.
 - PHP 8.3 or newer.
 - MariaDB for the Nextcloud database (PostgreSQL and SQLite are declared in `info.xml` but not tested).
-- For live collaboration: a relay, which needs Node.js 22 and MariaDB. See [installation](installation.md).
+- For live collaboration: a relay, which runs on Node.js 20, 22 or 24 (the versions its CI tests) and needs MariaDB. See [installation](installation.md).
 
 ## Licence
 

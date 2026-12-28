@@ -11,7 +11,7 @@ works without the relay, but collaboration needs it.
 | Nextcloud | 31 to 35 (`app/appinfo/info.xml`) | Smoke-tested on 31.0.14, 32.0.15, 33.0.12, 34.0.7, 35.0.3 (see [compatibility](compatibility.md)) |
 | PHP | 8.3 or newer | CI runs 8.3 and 8.4 |
 | Database (Nextcloud) | MariaDB 10.6 or newer | MariaDB 11.8 only. PostgreSQL and SQLite are declared but not tested |
-| Relay | Node.js 22, MariaDB 11.8 or newer | Node 22 on the production host |
+| Relay | Node.js 20, 22 or 24, MariaDB 11.8 or newer | Node 22 on the production host |
 | Browser | A current evergreen browser | Chromium only (Playwright). See [compatibility](compatibility.md) |
 
 ## 1. Install the app
