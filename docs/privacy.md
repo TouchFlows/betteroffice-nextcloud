@@ -101,6 +101,10 @@ collaboration updates and the seed, which the app sends to it.
   is installed; the other packs come from the CDN when a document needs them.
   Whether a spreadsheet or presentation session actually triggers a download has
   not been tested. If it does, the viewer's IP address reaches jsDelivr.
+  Decision (2026-12-28): the fallback stays. The packs are not bundled, because
+  `@betteroffice/fonts-intl` (2.2 MB compressed) and `@betteroffice/fonts-cjk`
+  (57.5 MB) would not fit the store's 30 MiB archive limit, which the 0.3.1
+  archive already nearly reaches (31,038,112 of 31,457,280 bytes).
 - No retention period is enforced for relay data (see "Retention").
 - Presence (display names and cursor positions) is relayed to the room. A search
   of `relay/src/presence.ts` found no database writes, but this was not traced

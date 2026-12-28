@@ -105,10 +105,11 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
 - **Worker font CDN.** The xlsx and pptx session workers bundle the
   `@betteroffice/fonts` loader, which fetches a missing font pack from
   `cdn.jsdelivr.net` by default. The app never calls `configureFontCdn`, so the main
-  thread has the same fallback. Only `@betteroffice/fonts-latin` is installed. Turning
-  the fallback off without installing the other packs would make non-Latin text fail
-  to load, so the fix needs a decision: install the packs (new dependencies) or accept
-  the loss. Whether a session triggers a download has not been tested.
+  thread has the same fallback. Only `@betteroffice/fonts-latin` is installed.
+  Decision (2026-12-28): the fallback stays. The other packs cannot be bundled, since
+  the intl and CJK packs do not fit the store's 30 MiB archive limit. Turning the
+  fallback off would make non-Latin text fail to load. Whether a session triggers a
+  download has not been tested.
 - **Transport.** HTTPS and WSS are a deployment concern (HAProxy in front of both
   services). The live Nextcloud host is served over HTTPS. The relay's WSS endpoint
   has not been re-verified for this document.
