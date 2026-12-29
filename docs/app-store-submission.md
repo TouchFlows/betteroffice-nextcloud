@@ -27,7 +27,8 @@ after requesting one.
 - [x] App versioning, independent from the relay's (§2.1). `info.xml`,
       `app/package.json` and `CHANGELOG.md` agree, and `app/scripts/package.sh`
       refuses to build when they do not. The tag `v0.3.1` (2026-12-27) marks the
-      release. There is no GitHub release with a downloadable archive yet.
+      release, which is published on GitHub with the signed archive and its
+      signature.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
@@ -36,10 +37,13 @@ after requesting one.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
-      upgrade: an unsigned build of `v0.3.1` on 2026-12-29 was 31,045,242 of
-      31,457,280 bytes, and signing adds `appinfo/signature.json`.
-      `app/scripts/package.sh v0.3.1` builds the tagged release. The tag itself
-      predates signing, so run the script from `main`.
+      upgrade: the signed `v0.3.1` archive on the GitHub release is 31,060,558 of
+      31,457,280 bytes, SHA-256
+      `51743c99a3cbf19e2df57e3d73a95e5582352f437e7830e146a9c1d092363ee8`.
+      The release also has the 684-byte detached archive signature,
+      `touchflows_betteroffice-0.3.1.tar.gz.sig`. `app/scripts/package.sh v0.3.1`
+      builds the tagged release. The tag itself predates signing, so run the
+      script from `main`.
 - [x] Signing/integrity metadata. Nextcloud issued the certificate for
       `touchflows_betteroffice` on 2026-12-29 (valid until 2037-04-05).
       `app/scripts/package.sh` signs the app with `occ integrity:sign-app`, checks
