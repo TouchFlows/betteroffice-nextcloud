@@ -1199,7 +1199,12 @@ Status (2026-12-17):
 - Security, dependencies (2026-12-17): npm audit for the relay and the app, and composer audit for the app (dev packages, which are all of them), found no advisories. No upgrades were needed.
 - Security, code review (2026-12-17): the relay save, clear and source endpoints verify the lease token (constant-time HMAC, expiry), check the file id and purpose, derive the room from the file and session, and enforce the fence. Conflict resolution and settings are checked. The relay's read-only role on the WebSocket and `DocumentController` were reviewed next. Findings and fixes (2026-12-18): the save endpoints read the whole body before any size check, so both now refuse bodies over the 50 MB file limit through a bounded read (`RequestBodyReader`, PR #109, deployed); the relay's diagnostics switch was accepted from read-only viewers, which could turn save diagnostics on for every room, so only a writer's frame now takes effect (PR #110, deployed). Read-only sockets are still refused edits (Update closes the socket; SyncStep2 is dropped).
 - Security, seed (2026-12-17, resolved 2026-12-17): the seed is now built on the relay from the file bytes (`POST /seed/:roomId` on the relay, signed with the shared secret; `CollaborationController::seed` calls it through `RelaySeedService`) and stored only from that output, so a viewer can no longer supply the room's base. The browser-supplied seed and its size cap were removed (PR #105). The relay route is not reachable from the public site (nginx returns 404 for `/bo-relay/seed/`); the app reaches it on loopback. The earlier decision (a), a size cap on browser seeds, no longer applies.
-- Not started: upgrade and rollback, compatibility testing, App Store validation.
+
+Status (2026-12-29):
+
+- Upgrade: 0.3.0 to 0.3.1 was run on the live host (Nextcloud 34.0.3) and tested on 31, 32 and 33 (server routes only). The app rollback in `docs/upgrade-and-rollback.md` is documented; no app rollback test is recorded.
+- Compatibility: the server routes were tested on Nextcloud 31 to 35. The editors were opened in a browser on 35 only (`docs/compatibility.md`).
+- App Store validation: `info.xml` validated against the store schema on 2026-12-22. Psalm replaces the retired `occ app:check-code`.
 
 ## Phase 7 — Collabora retirement
 
@@ -1254,6 +1259,14 @@ Submit the app for review and address reviewer feedback.
 Do not claim that the app is available in the Store until the listing is approved and publicly accessible.
 
 The relay must also have a documented installation and upgrade procedure. Its source code and releases must be available from the public GitHub repository.
+
+Status (2026-12-29):
+
+- Certificate: Nextcloud issued it for `touchflows_betteroffice` on 2026-12-29 (nextcloud/app-certificate-requests#1645). It is valid until 2037-04-05.
+- Signing: `app/scripts/package.sh` signs and checks the app when it builds the archive, and writes the archive signature the store asks for. 0.3.1 on the live host was signed separately, and the integrity check found no errors.
+- Release: the signed 0.3.1 archive is published on GitHub under the [`v0.3.1` release](https://github.com/TouchFlows/betteroffice-nextcloud/releases/tag/v0.3.1), with the signature on the release too. The archive is 31,060,558 bytes, SHA-256 `51743c99a3cbf19e2df57e3d73a95e5582352f437e7830e146a9c1d092363ee8`; the signature is 684 bytes.
+- Open before submission: open the editors on the live host after the upgrade, and get the owner's approval.
+- The app has not been submitted to the store. The item-by-item state is in `docs/app-store-submission.md`.
 
 # 18. Acceptance criteria
 
