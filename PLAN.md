@@ -1265,8 +1265,8 @@ Status (2026-12-29):
 - Certificate: Nextcloud issued it for `touchflows_betteroffice` on 2026-12-29 (nextcloud/app-certificate-requests#1645). It is valid until 2037-04-05.
 - Signing: `app/scripts/package.sh` signs and checks the app when it builds the archive, and writes the archive signature the store asks for. 0.3.1 on the live host was signed separately, and the integrity check found no errors.
 - Release: the signed 0.3.1 archive is published on GitHub under the [`v0.3.1` release](https://github.com/TouchFlows/betteroffice-nextcloud/releases/tag/v0.3.1), with the signature on the release too. The archive is 31,060,558 bytes, SHA-256 `51743c99a3cbf19e2df57e3d73a95e5582352f437e7830e146a9c1d092363ee8`; the signature is 684 bytes.
-- Open before submission: open the editors on the live host after the upgrade, and get the owner's approval.
-- The app has not been submitted to the store. The item-by-item state is in `docs/app-store-submission.md`.
+- Listing: 0.3.1 is [public in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since 2026-12-29, for Nextcloud 31 to 35.
+- Still open: record an install from the store, and open the editors on the live host after the upgrade. The item-by-item state is in `docs/app-store-submission.md`.
 
 # 18. Acceptance criteria
 
@@ -1297,8 +1297,8 @@ The project is complete only when all of the following are true:
 - [ ] Backup and restore have been tested.
 - [ ] Rollback has been tested.
 - [ ] Nextcloud App Store validation passes.
-- [ ] App Store submission is accepted.
-- [ ] Public App Store listing is available.
+- [x] App Store submission is accepted.
+- [x] Public App Store listing is available.
 
 # 19. Agent operating instructions
 

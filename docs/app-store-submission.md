@@ -1,7 +1,9 @@
 # Nextcloud App Store submission
 
-This is Phase 8 (PLAN.md §17). The app has not been submitted: submission needs
-explicit owner approval. This page tracks what is ready and what is open.
+This is Phase 8 (PLAN.md §17). Version 0.3.1 was submitted and is
+[listed in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since
+2026-12-29. This page records the state at submission and what is still open; use
+it as the checklist for the next release.
 
 ## App ID and name
 
@@ -55,8 +57,8 @@ after requesting one.
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,
       committed under `docs/store-screenshots/`, hosted in the WordPress media
       library (all three URLs returned 200 on 2026-12-22) and listed as
-      `<screenshot>` entries in `info.xml`. Store upload still has to happen at
-      submission. Description and feature list
+      `<screenshot>` entries in `info.xml`, which the store reads.
+      Description and feature list
       drafted in `docs/app-store-listing.md`.
 - [x] Installation/configuration/upgrade instructions drafted (`docs/installation.md`,
       `docs/configuration.md`, `docs/upgrade-and-rollback.md`). Install steps 1 and
@@ -106,8 +108,8 @@ after requesting one.
       was not re-checked. Upgrade from 0.3.0 to 0.3.1 on Nextcloud 31, 32 and 33 passed
       on 2026-12-28 (server routes only; `docs/compatibility.md`).
 
-Do not claim App Store availability until the listing is approved and
-publicly accessible (§17 Phase 8, final line).
+The listing is public (checked 2026-12-29: version 0.3.1, Nextcloud 31 to 35).
+An install from the store is not recorded yet.
 
 The relay also needs its own documented installation/upgrade procedure and
 public source/releases (already public, via this same repository) before
