@@ -1,6 +1,6 @@
-# App Store listing (draft)
+# App Store listing
 
-Draft text for the Nextcloud App Store listing. The `summary` and `description`
+Text for the [Nextcloud App Store listing](https://apps.nextcloud.com/apps/touchflows_betteroffice), public since 2026-12-29. The `summary` and `description`
 below are the same text as `app/appinfo/info.xml`, which the store reads.
 Change them in both places, and re-validate `info.xml` against the schema before
 each submission (see [app store submission](app-store-submission.md)).
@@ -69,7 +69,3 @@ Apache-2.0
 - Issues: https://github.com/TouchFlows/betteroffice-nextcloud/issues
 - Installation: [docs/installation.md](installation.md)
 - Upgrade and rollback: [docs/upgrade-and-rollback.md](upgrade-and-rollback.md)
-
-## Not ready yet
-
-- **Store approval:** do not claim the app is available in the store until the listing is approved and public (PLAN.md §17).

@@ -16,7 +16,7 @@ works without the relay, but collaboration needs it.
 
 ## 1. Install the app
 
-From the Nextcloud App Store, once it is listed:
+From the [Nextcloud App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice):
 
 ```bash
 occ app:install touchflows_betteroffice
@@ -130,6 +130,6 @@ first.
 - The relay proxy configuration. It depends on the server, so this page gives
   only the requirement, not a config file.
 - Installation on PostgreSQL or SQLite.
-- A fresh install from the App Store listing. Until the app is listed, the
-  install steps above have not been run from the store. Sections 1 and 4.2 were
+- A fresh install from the App Store listing. The app was listed on 2026-12-29,
+  and no install from the store is recorded yet. Sections 1 and 4.2 were
   run from the release archive on Nextcloud 35.0.3 (`docs/compatibility.md`).
