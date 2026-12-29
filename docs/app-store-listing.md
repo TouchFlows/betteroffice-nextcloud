@@ -72,5 +72,4 @@ Apache-2.0
 
 ## Not ready yet
 
-- **Signing:** the app is not signed (see [app store submission](app-store-submission.md)).
 - **Store approval:** do not claim the app is available in the store until the listing is approved and public (PLAN.md §17).
