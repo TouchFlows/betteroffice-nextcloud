@@ -170,14 +170,14 @@ unavailable in between, so ask people to save first.
 sudo -n setpriv --reuid=nextcloud --regid=www-data --init-groups php /var/www/nextcloud/occ status
 ```
 
-1. Build the archive: `app/scripts/package.sh` writes `app/build/touchflows_betteroffice-<version>.tar.gz` from the committed code. Copy it to the host.
+1. Build the archive: `app/scripts/package.sh` writes `app/build/touchflows_betteroffice-<version>.tar.gz` from the committed code and signs it. This needs Docker, and the signing key with its certificate next to it (`~/.config/nextcloud/signing/touchflows_betteroffice.key` and `.crt`, or `SIGNING_KEY` and `SIGNING_CERT`). Copy the archive to the host, never the key.
 2. Unpack it in a new folder on the host and syntax-check its PHP files with `php8.4 -l`.
 3. Back up the installed app folder as a tarball on the host.
 4. `occ app:disable touchflows_betteroffice`
 5. Move the installed folder out of `apps/`, and put the new one in its place with `nextcloud:www-data` ownership. Replace the folder, do not copy over it: old files would stay behind.
 6. Reload PHP-FPM: `sudo systemctl reload php8.4-fpm`.
 7. `occ app:enable touchflows_betteroffice`
-8. Check that `occ status` reports `needsDbUpgrade: false`, and open a document.
+8. Check that `occ status` reports `needsDbUpgrade: false`, that `occ integrity:check-app -v touchflows_betteroffice` prints `No errors found`, and open a document.
 
 On 2026-12-18 `occ status` reported `needsDbUpgrade: false`, and `oc_migrations` listed all four app migrations.
 

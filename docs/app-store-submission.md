@@ -41,14 +41,14 @@ after requesting one.
       `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
       `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
       no release tag. Bump and tag only with that release.
-- [ ] Signing/integrity metadata. Not present: `occ integrity:check-app
-      touchflows_betteroffice` (the renamed app ID) has not been run; under the
-      old ID, `occ integrity:check-app betteroffice` on the live host
-      (2026-12-18) reported "App signature not found". Blocked: the certificate
-      request PR for `touchflows_betteroffice` was submitted to
-      `nextcloud/app-certificate-requests` on 2026-12-23 and is waiting for
-      Nextcloud to issue the certificate. Then sign with `occ integrity:sign-app`
-      and check again.
+- [x] Signing/integrity metadata. Nextcloud issued the certificate for
+      `touchflows_betteroffice` on 2026-12-29 (valid until 2037-04-05).
+      `app/scripts/package.sh` signs the app with `occ integrity:sign-app`, checks
+      the result, and fails without the key and its certificate. It also writes
+      `<archive>.sig`, the archive signature the store asks for at submission.
+      0.3.1 on the live host was signed separately on 2026-12-29:
+      `occ integrity:check-app -v touchflows_betteroffice` printed "No errors
+      found". Without `-v` a pass prints nothing, and an unsigned app also exits 0.
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,
       committed under `docs/store-screenshots/`, hosted in the WordPress media
       library (all three URLs returned 200 on 2026-12-22) and listed as
