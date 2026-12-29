@@ -1,8 +1,7 @@
 # Nextcloud App Store submission
 
-Not applicable yet — this is Phase 8 (PLAN.md §17), gated behind Phases
-2–7 (a working, tested, hardened app) and explicit owner approval. Recorded
-here now only to track what will be needed, per §8.
+This is Phase 8 (PLAN.md §17). The app has not been submitted: submission needs
+explicit owner approval. This page tracks what is ready and what is open.
 
 ## App ID and name
 
@@ -19,7 +18,7 @@ says the app is not affiliated with BetterOffice. The store does not allow
 The signing certificate is issued for the exact app ID, so do not change the ID
 after requesting one.
 
-## Checklist (state at 2026-12-22)
+## Checklist (state at 2026-12-29)
 
 - [x] Valid app metadata. `info.xml` validates against the App Store schema with
       the `touchflows_betteroffice` ID (2026-12-22, exit 0).
@@ -27,7 +26,8 @@ after requesting one.
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
 - [x] App versioning, independent from the relay's (§2.1). `info.xml`,
       `app/package.json` and `CHANGELOG.md` agree, and `app/scripts/package.sh`
-      refuses to build when they do not. The repository has no release tag yet.
+      refuses to build when they do not. The tag `v0.3.1` (2026-12-27) marks the
+      release. There is no GitHub release with a downloadable archive yet.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
@@ -36,11 +36,10 @@ after requesting one.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
-- [x] Correct app versioning (independent from the relay's — §2.1). `info.xml`,
-      `CHANGELOG.md` and `app/package.json` (with its lockfile) all say 0.3.0 on
-      `main`. Still open with the 0.3.1 release: `info.xml` says 0.3.1 on
-      `app/release-0.3.1` (not merged), live runs 0.3.1, and the repository has
-      no release tag. Bump and tag only with that release.
+      upgrade: an unsigned build of `v0.3.1` on 2026-12-29 was 31,045,242 of
+      31,457,280 bytes, and signing adds `appinfo/signature.json`.
+      `app/scripts/package.sh v0.3.1` builds the tagged release. The tag itself
+      predates signing, so run the script from `main`.
 - [x] Signing/integrity metadata. Nextcloud issued the certificate for
       `touchflows_betteroffice` on 2026-12-29 (valid until 2037-04-05).
       `app/scripts/package.sh` signs the app with `occ integrity:sign-app`, checks
