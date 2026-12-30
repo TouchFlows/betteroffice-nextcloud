@@ -84,10 +84,11 @@ Built and enforced in `relay/src/wsServer.ts`, `relay/src/token.ts` and `relay/s
   carries low-severity advisories (`elliptic` through `vite-plugin-node-polyfills`).
   npm reports no fix, and the chain is not shipped.
 - Accepted production finding, pinned: `@nextcloud/files` pulls in `webdav`, which
-  depends on `minimatch` (GHSA-g3hv-75wg-m249, ReDoS). `webdav` only accepts
-  `^9.0.9`, and that range is still in the advisory. `app/package.json` overrides it
-  to 11.0.10, which is outside the advisory, so `npm audit --omit=dev` is clean. Re-check
-  this whenever `@nextcloud/files` or `webdav` changes.
+  depends on `minimatch` (GHSA-g3hv-75wg-m249, ReDoS; and GHSA-p9q2-3w37-w9wr,
+  compile-time CPU DoS in 11.0.0–11.0.24). `webdav` only accepts `^9.0.9`, and
+  that range is still in the advisories. `app/package.json` overrides it to
+  11.0.31, which is outside the advisories, so `npm audit --omit=dev` is clean.
+  Re-check this whenever `@nextcloud/files` or `webdav` changes.
 
 ## Still open
 
