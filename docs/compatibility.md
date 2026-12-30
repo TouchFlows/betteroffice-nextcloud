@@ -61,6 +61,11 @@ or warning lines. The first-run welcome app was disabled on this throwaway insta
 since its dialog covered the editor. Not covered: the relay (section 2 and 3), and
 two-browser collaboration (section 4.3).
 
+On the live host (Nextcloud 34.0.3, PHP 8.4) 0.3.2 was installed on 2026-12-30,
+and a DOCX, an XLSX and a PPTX were opened in the editor in a browser on
+cloud.touchflows.com. Each loaded its sample file and reached collaboration
+status `connected` and `synced`, with no failed BetterOffice requests.
+
 Production runs Nextcloud 34.0.3 on PHP 8.4. The 34 image runs PHP 8.5, so
 the live PHP version was not the one tested for 34.
 
@@ -120,4 +125,6 @@ Re-verify, don't assume, before bumping.
 
 The live host (vps2365) runs Nextcloud 34.0.3 (`occ status`, 2026-12-18), which
 is inside the declared range but was not one of the versions tested in Phase 1.
-PHP-FPM is `php8.4`. Relay runs on Node 22 (`/opt/node-22/bin/node`).
+On 2026-12-30 the DOCX, XLSX and PPTX editors were opened in a browser on the
+live host with 0.3.2. PHP-FPM is `php8.4`. Relay runs on Node 22
+(`/opt/node-22/bin/node`).
