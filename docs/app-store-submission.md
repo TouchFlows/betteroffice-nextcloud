@@ -112,7 +112,16 @@ The listing is public (checked 2026-12-30: version 0.3.2, Nextcloud 31 to 35).
 0.3.2 on the App Store serves the same signed archive as the GitHub release
 (31,060,904 bytes, SHA-256
 `851a9c8e66cfa3cec41e2c7652eba6c12ba0b34bdaed6e52469fa308e73bec9b`).
-An install from the store is not recorded yet.
+
+Installed from the store on 2026-12-30 on a throwaway Nextcloud 35.0.3
+(`nextcloud:35` image, MariaDB 11.8):
+`occ app:install touchflows_betteroffice` installed and enabled 0.3.2 (exit 0),
+`occ app:list` and `info.xml` both report 0.3.2, the four migrations are in
+`oc_migrations`, and `occ integrity:check-app -v touchflows_betteroffice` printed
+"No errors found". The image's pre-built store index still listed only 0.3.1, so
+that first install got 0.3.1; after removing the cached
+`appdata_*/appstore/apps.json`, the next install fetched the current index and
+installed 0.3.2. The editors were not opened in this test.
 
 The relay also needs its own documented installation/upgrade procedure and
 public source/releases (already public, via this same repository) before
