@@ -9,6 +9,15 @@ diverge (PLAN.md §2.1) — entries below are tagged `[app]` / `[relay]` /
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-29
+
+### Fixed
+
+- `[app]` XLSX and PPTX files can be saved more than once per session without a
+  relay. Every save after the first was refused until the file was reopened, so
+  later edits were not stored. DOCX files, and saves through the relay, were not
+  affected.
+
 ## [0.3.1] - 2026-12-22
 
 ### Changed

@@ -33,11 +33,12 @@ export async function loadDocument(fileId: number): Promise<LoadedDocument> {
  * with is what stops this write from overwriting someone else's.
  */
 export async function saveDocument(fileId: number, bytes: Uint8Array, etag: string): Promise<string> {
-	const response = await axios.put(documentUrl(fileId), bytes, {
+	const response = await axios.put<{ etag: string }>(documentUrl(fileId), bytes, {
 		headers: {
 			'If-Match': etag,
 			'Content-Type': 'application/octet-stream',
 		},
 	});
-	return response.headers.etag as string;
+	// The save answers with the new ETag in its body; only the read sets the header.
+	return response.data.etag;
 }
