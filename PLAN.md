@@ -1200,10 +1200,10 @@ Status (2026-12-17):
 - Security, code review (2026-12-17): the relay save, clear and source endpoints verify the lease token (constant-time HMAC, expiry), check the file id and purpose, derive the room from the file and session, and enforce the fence. Conflict resolution and settings are checked. The relay's read-only role on the WebSocket and `DocumentController` were reviewed next. Findings and fixes (2026-12-18): the save endpoints read the whole body before any size check, so both now refuse bodies over the 50 MB file limit through a bounded read (`RequestBodyReader`, PR #109, deployed); the relay's diagnostics switch was accepted from read-only viewers, which could turn save diagnostics on for every room, so only a writer's frame now takes effect (PR #110, deployed). Read-only sockets are still refused edits (Update closes the socket; SyncStep2 is dropped).
 - Security, seed (2026-12-17, resolved 2026-12-17): the seed is now built on the relay from the file bytes (`POST /seed/:roomId` on the relay, signed with the shared secret; `CollaborationController::seed` calls it through `RelaySeedService`) and stored only from that output, so a viewer can no longer supply the room's base. The browser-supplied seed and its size cap were removed (PR #105). The relay route is not reachable from the public site (nginx returns 404 for `/bo-relay/seed/`); the app reaches it on loopback. The earlier decision (a), a size cap on browser seeds, no longer applies.
 
-Status (2026-12-29):
+Status (2026-12-30):
 
-- Upgrade: 0.3.0 to 0.3.1 was run on the live host (Nextcloud 34.0.3) and tested on 31, 32 and 33 (server routes only). The app rollback in `docs/upgrade-and-rollback.md` is documented; no app rollback test is recorded.
-- Compatibility: the server routes were tested on Nextcloud 31 to 35. The editors were opened in a browser on 35 only (`docs/compatibility.md`).
+- Upgrade: 0.3.0 to 0.3.1 was run on the live host (Nextcloud 34.0.3) and tested on 31, 32 and 33 (server routes only). 0.3.1 to 0.3.2 was run on the live host on 2026-12-30, and the DOCX, XLSX and PPTX editors were opened in a browser there. The app rollback in `docs/upgrade-and-rollback.md` is documented; no app rollback test is recorded.
+- Compatibility: the server routes were tested on Nextcloud 31 to 35. The editors were opened in a browser on 35 and on the live 34.0.3 host (`docs/compatibility.md`).
 - App Store validation: `info.xml` validated against the store schema on 2026-12-22. Psalm replaces the retired `occ app:check-code`.
 
 ## Phase 7 — Collabora retirement
@@ -1263,11 +1263,11 @@ The relay must also have a documented installation and upgrade procedure. Its so
 Status (2026-12-30):
 
 - Certificate: Nextcloud issued it for `touchflows_betteroffice` on 2026-12-29 (nextcloud/app-certificate-requests#1645). It is valid until 2037-04-05.
-- Signing: `app/scripts/package.sh` signs and checks the app when it builds the archive, and writes the archive signature the store asks for. 0.3.1 on the live host was signed separately, and the integrity check found no errors.
+- Signing: `app/scripts/package.sh` signs and checks the app when it builds the archive, and writes the archive signature the store asks for. 0.3.1 on the live host was signed separately, and 0.3.2 was installed there from the signed release archive; the live integrity check found no errors on 2026-12-30.
 - Release: the signed 0.3.2 archive is published on GitHub under the [`v0.3.2` release](https://github.com/TouchFlows/betteroffice-nextcloud/releases/tag/v0.3.2), with the signature on the release too. The archive is 31,060,904 bytes, SHA-256 `851a9c8e66cfa3cec41e2c7652eba6c12ba0b34bdaed6e52469fa308e73bec9b`; the signature is 684 bytes.
 - Listing: 0.3.2 is [public in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since 2026-12-30, for Nextcloud 31 to 35. 0.3.1 was the first listing, since 2026-12-29.
 - Store install: on 2026-12-30, `occ app:install touchflows_betteroffice` on a throwaway Nextcloud 35.0.3 (MariaDB 11.8) installed and enabled 0.3.2 from the App Store, with four migrations and a clean `occ integrity:check-app -v` result. The image's cached store index first offered 0.3.1 until `appdata_*/appstore/apps.json` was removed. The editors were not opened.
-- Still open: open the editors on the live host after the upgrade. The item-by-item state is in `docs/app-store-submission.md`.
+- Live deploy: upgraded the live host (vps2365, Nextcloud 34.0.3) from 0.3.1 to 0.3.2 on 2026-12-30 with the signed release archive (SHA-256 checked). Afterwards `occ app:list` and `info.xml` report 0.3.2, `occ status` shows installed true, `maintenance` false and `needsDbUpgrade` false, `oc_migrations` lists the four migrations, `occ integrity:check-app -v` printed "No errors found", the app secret matches the relay's `.env`, and relay `/ready` returned 200 (local and public). The DOCX, XLSX and PPTX editors were opened in a browser on cloud.touchflows.com: each loaded its sample file and reached collaboration status `connected` and `synced`, with no failed BetterOffice requests. The temporary test files were deleted afterward. The item-by-item state is in `docs/app-store-submission.md`.
 
 # 18. Acceptance criteria
 

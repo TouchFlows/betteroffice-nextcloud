@@ -34,8 +34,10 @@ after requesting one.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
-      browser on 35 only. The 0.3.0 → 0.3.1 upgrade was tested on 31–33 (server
-      routes only, 2026-12-28). Upgrades from other versions are not tested.
+      browser on 35, and on the live 34.0.3 host after the 0.3.2 upgrade (see
+      below and `docs/compatibility.md`). The 0.3.0 → 0.3.1 upgrade was tested on
+      31–33 (server routes only, 2026-12-28). Upgrades from other versions are not
+      tested.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
@@ -51,7 +53,8 @@ after requesting one.
       `app/scripts/package.sh` signs the app with `occ integrity:sign-app`, checks
       the result, and fails without the key and its certificate. It also writes
       `<archive>.sig`, the archive signature the store asks for at submission.
-      0.3.1 on the live host was signed separately on 2026-12-29:
+      0.3.1 on the live host was signed separately on 2026-12-29. On 2026-12-30
+      0.3.2 was installed on the live host from the signed release archive, and
       `occ integrity:check-app -v touchflows_betteroffice` printed "No errors
       found". Without `-v` a pass prints nothing, and an unsigned app also exits 0.
 - [x] Screenshots: three, captured on Nextcloud 35.0.3 with `poc/sample-files/`,
@@ -90,11 +93,11 @@ after requesting one.
       `composer psalm`, the `php` job in `app-ci.yml`), passing on PHP 8.3 and
       8.4 locally under `act` (2026-12-24). Green on GitHub: app-ci run 51966366987 on
       `a50b65e` (`main`, 2026-12-26), including the `php` job on 8.3 and 8.4.
-- [ ] Packaged app installs and upgrades cleanly, with no dev dependencies,
+- [x] Packaged app installs and upgrades cleanly, with no dev dependencies,
       no secrets, no unsupported private Nextcloud APIs. Clean install is covered
       for 31–35 on Docker (`docs/compatibility.md`, 2026-12-18 and 2026-12-22:
       install, enable, migrations, server routes; the editors were opened in a
-      browser on 35 only). Upgrade 0.3.0 → 0.3.1 was run on the live host
+      browser on 35 in that test). Upgrade 0.3.0 → 0.3.1 was run on the live host
       (vps2365, Nextcloud 34.0.3) on 2026-12-24: app disabled, folder swapped,
       PHP-FPM reloaded, enabled. Afterwards: `occ status` maintenance false and
       needsDbUpgrade false; `oc_migrations` lists the four migrations; the app
@@ -106,7 +109,24 @@ after requesting one.
       reports 0.3.1, enabled, with `maintenance` false and `needsDbUpgrade` false.
       The editor page was not opened after the reinstall, and the relay's `/ready`
       was not re-checked. Upgrade from 0.3.0 to 0.3.1 on Nextcloud 31, 32 and 33 passed
-      on 2026-12-28 (server routes only; `docs/compatibility.md`).
+      on 2026-12-28 (server routes only; `docs/compatibility.md`). Upgrade 0.3.1 →
+      0.3.2 was run on the live host on 2026-12-30: app disabled, old folder moved
+      aside and backed up, signed release archive (SHA-256 checked) installed,
+      PHP-FPM reloaded, app enabled. Afterwards `occ app:list` and `info.xml` report
+      0.3.2; `occ status` reports installed true, `maintenance` false and
+      `needsDbUpgrade` false; `oc_migrations` lists the four migrations;
+      `occ integrity:check-app -v` printed "No errors found"; the app secret matches
+      the relay's `.env`; relay `/ready` returned 200 (local and public). The DOCX,
+      XLSX and PPTX editors were opened in a browser on cloud.touchflows.com: all
+      three loaded their sample files and reached collaboration status `connected`
+      and `synced`, with no failed BetterOffice requests.
+
+The live host was upgraded from 0.3.1 to 0.3.2 on 2026-12-30 using the signed
+release archive (SHA-256 checked): app disabled, the old folder moved aside and
+backed up, PHP-FPM reloaded, app enabled. The live checks above passed, and the
+DOCX, XLSX and PPTX editors loaded in the browser. The temporary test files were
+deleted afterward. Nextcloud's first-run dialog was dismissed; no BetterOffice
+request failed.
 
 The listing is public (checked 2026-12-30: version 0.3.2, Nextcloud 31 to 35).
 0.3.2 on the App Store serves the same signed archive as the GitHub release
