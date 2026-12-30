@@ -1260,12 +1260,12 @@ Do not claim that the app is available in the Store until the listing is approve
 
 The relay must also have a documented installation and upgrade procedure. Its source code and releases must be available from the public GitHub repository.
 
-Status (2026-12-29):
+Status (2026-12-30):
 
 - Certificate: Nextcloud issued it for `touchflows_betteroffice` on 2026-12-29 (nextcloud/app-certificate-requests#1645). It is valid until 2037-04-05.
 - Signing: `app/scripts/package.sh` signs and checks the app when it builds the archive, and writes the archive signature the store asks for. 0.3.1 on the live host was signed separately, and the integrity check found no errors.
-- Release: the signed 0.3.1 archive is published on GitHub under the [`v0.3.1` release](https://github.com/TouchFlows/betteroffice-nextcloud/releases/tag/v0.3.1), with the signature on the release too. The archive is 31,060,558 bytes, SHA-256 `51743c99a3cbf19e2df57e3d73a95e5582352f437e7830e146a9c1d092363ee8`; the signature is 684 bytes.
-- Listing: 0.3.1 is [public in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since 2026-12-29, for Nextcloud 31 to 35.
+- Release: the signed 0.3.2 archive is published on GitHub under the [`v0.3.2` release](https://github.com/TouchFlows/betteroffice-nextcloud/releases/tag/v0.3.2), with the signature on the release too. The archive is 31,060,904 bytes, SHA-256 `851a9c8e66cfa3cec41e2c7652eba6c12ba0b34bdaed6e52469fa308e73bec9b`; the signature is 684 bytes.
+- Listing: 0.3.2 is [public in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since 2026-12-30, for Nextcloud 31 to 35. 0.3.1 was the first listing, since 2026-12-29.
 - Still open: record an install from the store, and open the editors on the live host after the upgrade. The item-by-item state is in `docs/app-store-submission.md`.
 
 # 18. Acceptance criteria
