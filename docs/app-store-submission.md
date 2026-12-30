@@ -1,9 +1,10 @@
 # Nextcloud App Store submission
 
-This is Phase 8 (PLAN.md §17). Version 0.3.1 was submitted and is
+This is Phase 8 (PLAN.md §17). Version 0.3.2 was submitted and is
 [listed in the App Store](https://apps.nextcloud.com/apps/touchflows_betteroffice) since
-2026-12-29. This page records the state at submission and what is still open; use
-it as the checklist for the next release.
+2026-12-30; 0.3.1 was the first listing, since 2026-12-29. This page records the
+state at submission and what is still open; use it as the checklist for the next
+release.
 
 ## App ID and name
 
@@ -20,7 +21,7 @@ says the app is not affiliated with BetterOffice. The store does not allow
 The signing certificate is issued for the exact app ID, so do not change the ID
 after requesting one.
 
-## Checklist (state at 2026-12-29)
+## Checklist (state at 2026-12-30)
 
 - [x] Valid app metadata. `info.xml` validates against the App Store schema with
       the `touchflows_betteroffice` ID (2026-12-22, exit 0).
@@ -28,9 +29,8 @@ after requesting one.
       `curl -sf https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd && xmllint --noout --schema /tmp/info.xsd app/appinfo/info.xml`
 - [x] App versioning, independent from the relay's (§2.1). `info.xml`,
       `app/package.json` and `CHANGELOG.md` agree, and `app/scripts/package.sh`
-      refuses to build when they do not. The tag `v0.3.1` (2026-12-27) marks the
-      release, which is published on GitHub with the signed archive and its
-      signature.
+      refuses to build when they do not. The tag `v0.3.2` marks the release,
+      which is published on GitHub with the signed archive and its signature.
 - [x] Supported Nextcloud version declarations tested, not just declared, for
       the server routes (31–35, repeated 2026-12-22 with the new app ID and
       BetterOffice 0.7.1; `docs/compatibility.md`). The editors were opened in a
@@ -39,11 +39,11 @@ after requesting one.
 - [x] Release archive: `app/scripts/package.sh` builds it from a commit, without
       source maps or development dependencies, and fails above the store's 30 MiB
       download limit. It is close to that limit, so check it on every BetterOffice
-      upgrade: the signed `v0.3.1` archive on the GitHub release is 31,060,558 of
+      upgrade: the signed `v0.3.2` archive on the GitHub release is 31,060,904 of
       31,457,280 bytes, SHA-256
-      `51743c99a3cbf19e2df57e3d73a95e5582352f437e7830e146a9c1d092363ee8`.
+      `851a9c8e66cfa3cec41e2c7652eba6c12ba0b34bdaed6e52469fa308e73bec9b`.
       The release also has the 684-byte detached archive signature,
-      `touchflows_betteroffice-0.3.1.tar.gz.sig`. `app/scripts/package.sh v0.3.1`
+      `touchflows_betteroffice-0.3.2.tar.gz.sig`. `app/scripts/package.sh v0.3.2`
       builds the tagged release. The tag itself predates signing, so run the
       script from `main`.
 - [x] Signing/integrity metadata. Nextcloud issued the certificate for
@@ -108,8 +108,20 @@ after requesting one.
       was not re-checked. Upgrade from 0.3.0 to 0.3.1 on Nextcloud 31, 32 and 33 passed
       on 2026-12-28 (server routes only; `docs/compatibility.md`).
 
-The listing is public (checked 2026-12-29: version 0.3.1, Nextcloud 31 to 35).
-An install from the store is not recorded yet.
+The listing is public (checked 2026-12-30: version 0.3.2, Nextcloud 31 to 35).
+0.3.2 on the App Store serves the same signed archive as the GitHub release
+(31,060,904 bytes, SHA-256
+`851a9c8e66cfa3cec41e2c7652eba6c12ba0b34bdaed6e52469fa308e73bec9b`).
+
+Installed from the store on 2026-12-30 on a throwaway Nextcloud 35.0.3
+(`nextcloud:35` image, MariaDB 11.8):
+`occ app:install touchflows_betteroffice` installed and enabled 0.3.2 (exit 0),
+`occ app:list` and `info.xml` both report 0.3.2, the four migrations are in
+`oc_migrations`, and `occ integrity:check-app -v touchflows_betteroffice` printed
+"No errors found". The image's pre-built store index still listed only 0.3.1, so
+that first install got 0.3.1; after removing the cached
+`appdata_*/appstore/apps.json`, the next install fetched the current index and
+installed 0.3.2. The editors were not opened in this test.
 
 The relay also needs its own documented installation/upgrade procedure and
 public source/releases (already public, via this same repository) before
